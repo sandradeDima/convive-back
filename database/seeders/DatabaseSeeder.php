@@ -15,10 +15,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::factory()->create([
+        User::create([
             'name' => 'Admin Condolink',
             'email' => 'admin@condolink.com',
             'password' => Hash::make('password'),
+            'email_verified_at' => now(),
             'must_change_password' => false,
             'is_platform_admin' => true,
         ]);
