@@ -25,6 +25,8 @@ class Profile extends Model
         'role',
         'status',
         'occupant_type',
+        'is_primary',
+        'phone',
     ];
 
     /**
@@ -37,6 +39,7 @@ class Profile extends Model
         return [
             'role' => ProfileRole::class,
             'status' => ProfileStatus::class,
+            'is_primary' => 'boolean',
         ];
     }
 

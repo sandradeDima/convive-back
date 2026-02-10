@@ -117,9 +117,12 @@ class UnitController
         // Transform profiles to residents
         $unit->residents = $unit->profiles->map(function ($profile) {
             return [
-                'id' => $profile->user->id,
+                'id' => $profile->id, // Profile ID, not user ID
                 'name' => $profile->user->name,
                 'email' => $profile->user->email,
+                'phone' => $profile->phone ?? null,
+                'is_primary' => $profile->is_primary ?? false,
+                'owner_type' => $profile->occupant_type,
                 'occupant_type' => $profile->occupant_type,
                 'role' => $profile->role,
                 'status' => $profile->status,
