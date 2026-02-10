@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { Form, Head } from '@inertiajs/vue3';
+import InputError from '@/components/InputError.vue';
+import TextLink from '@/components/TextLink.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import AuthBase from '@/layouts/AuthLayout.vue';
+import { login } from '@/routes';
+import { store } from '@/routes/register';
+</script>
+
+<template>
+    <AuthBase
+        title="Crear una Cuenta"
+        description="Ingresa tus datos para crear tu cuenta"
+    >
+        <Head title="Registro" />
+
+        <Form
+            v-bind="store.form()"
+            :reset-on-success="['password', 'password_confirmation']"
+            v-slot="{ errors, processing }"
+            class="flex flex-col gap-6"
+        >
+            <div class="grid gap-6">
+                <div class="grid gap-2">
+                    <Label for="name" class="text-gray-700">Nombre Completo</Label>
+                    <Input
+                        id="name"
+                        type="text"
+                        required
+                        autofocus
+                        :tabindex="1"
+                        autocomplete="name"
+                        name="name"
+                        placeholder="Tu nombre completo"
+                        class="focus-visible:ring-[#30ae81] focus-visible:ring-2"
+                    />
+                    <InputError :message="errors.name" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="email" class="text-gray-700">Correo Electrónico</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        required
+                        :tabindex="2"
+                        autocomplete="email"
+                        name="email"
+                        placeholder="correo@ejemplo.com"
+                        class="focus-visible:ring-[#30ae81] focus-visible:ring-2"
+                    />
+                    <InputError :message="errors.email" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="password" class="text-gray-700">Contraseña</Label>
+                    <Input
+                        id="password"
+                        type="password"
+                        required
+                        :tabindex="3"
+                        autocomplete="new-password"
+                        name="password"
+                        placeholder="Tu contraseña"
+                        class="focus-visible:ring-[#30ae81] focus-visible:ring-2"
+                    />
+                    <InputError :message="errors.password" />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="password_confirmation" class="text-gray-700">Confirmar Contraseña</Label>
+                    <Input
+                        id="password_confirmation"
+                        type="password"
+                        required
+                        :tabindex="4"
+                        autocomplete="new-password"
+                        name="password_confirmation"
+                        placeholder="Confirma tu contraseña"
+                        class="focus-visible:ring-[#30ae81] focus-visible:ring-2"
+                    />
+                    <InputError :message="errors.password_confirmation" />
+                </div>
+
+                <Button
+                    type="submit"
+                    class="mt-2 w-full bg-[#30ae81] hover:bg-[#268d6a] text-white"
+                    tabindex="5"
+                    :disabled="processing"
+                    data-test="register-user-button"
+                >
+                    <Spinner v-if="processing" />
+                    Crear Cuenta
+                </Button>
+            </div>
+
+            <div class="text-center text-sm text-gray-600">
+                ¿Ya tienes una cuenta?
+                <TextLink
+                    :href="login()"
+                    class="text-[#30ae81] hover:text-[#268d6a] font-medium underline underline-offset-4"
+                    :tabindex="6"
+                    >Inicia Sesión</TextLink
+                >
+            </div>
+        </Form>
+    </AuthBase>
+</template>
