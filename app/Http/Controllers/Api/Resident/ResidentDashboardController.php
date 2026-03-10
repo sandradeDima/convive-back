@@ -60,6 +60,7 @@ class ResidentDashboardController extends Controller
 
         // Last 5 notifications using custom Notification model
         $notifications = Notification::forUser($user->id)
+            ->unread()
             ->latest()
             ->take(5)
             ->get()

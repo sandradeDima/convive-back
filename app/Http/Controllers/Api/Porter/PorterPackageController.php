@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\OrderPackage;
 use App\Models\Unit;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class PorterPackageController extends Controller
@@ -71,6 +72,20 @@ class PorterPackageController extends Controller
             'received_by'    => $request->user()->id,
         ]);
 
+        // Push notification to unit residents
+        if ($package->unit_id) {
+            try {
+                $pushService = new PushNotificationService();
+                $pushService->sendToUnit(
+                    $package->unit_id,
+                    '📦 Paquete recibido',
+                    "Tienes un paquete de {$package->carrier} en portería",
+                    ['type' => 'package'],
+                    $condoId
+                );
+            } catch (\Exception $e) {}
+        }
+
         return response()->json([
             'message' => 'Paquete registrado correctamente',
             'data'    => $this->formatPackage($package),
@@ -99,6 +114,20 @@ class PorterPackageController extends Controller
             'delivered_at' => now(),
             'delivered_by' => $request->user()->id,
         ]);
+
+        // Push notification to unit residents
+        if ($package->unit_id) {
+            try {
+                $pushService = new PushNotificationService();
+                $pushService->sendToUnit(
+                    $package->unit_id,
+                    '✅ Paquete entregado',
+                    "Tu paquete de {$package->carrier} ha sido entregado",
+                    ['type' => 'package'],
+                    $condoId
+                );
+            } catch (\Exception $e) {}
+        }
 
         return response()->json([
             'message' => 'Paquete entregado correctamente',

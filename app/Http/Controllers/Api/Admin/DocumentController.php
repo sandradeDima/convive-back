@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Document;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -62,6 +63,17 @@ class DocumentController extends Controller
             'file_type' => $file->getClientOriginalExtension(),
             'file_size' => $file->getSize(),
         ]);
+
+        // Push notification: new document
+        try {
+            $pushService = new PushNotificationService();
+            $pushService->sendToCondominium(
+                $condominiumId,
+                '📄 Nuevo documento',
+                $document->title,
+                ['type' => 'document']
+            );
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Documento subido exitosamente',

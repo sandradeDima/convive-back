@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Poll;
 use App\Models\PollOption;
 use App\Models\Unit;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class PollController extends Controller
@@ -121,6 +122,17 @@ class PollController extends Controller
         }
 
         $poll->load(['options', 'votes']);
+
+        // Push notification: new poll
+        try {
+            $pushService = new PushNotificationService();
+            $pushService->sendToCondominium(
+                $condominiumId,
+                '🗳️ Nueva encuesta',
+                $poll->title,
+                ['type' => 'poll']
+            );
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Poll created successfully',

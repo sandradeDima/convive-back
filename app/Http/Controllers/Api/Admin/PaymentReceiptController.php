@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\PaymentReceipt;
 use App\Models\Transaction;
 use App\Models\UnitExpense;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -99,6 +100,18 @@ class PaymentReceiptController extends Controller
             'transaction_date' => now(),
         ]);
 
+        // Push notification: receipt approved
+        try {
+            $pushService = new PushNotificationService();
+            $pushService->sendToUser(
+                $receipt->user_id,
+                '✅ Pago aprobado',
+                "Tu comprobante de \${$receipt->amount} fue aprobado",
+                ['type' => 'expense'],
+                $condoId
+            );
+        } catch (\Exception $e) {}
+
         return response()->json([
             'message' => 'Comprobante aprobado y registrado como ingreso',
             'data' => $receipt,
@@ -128,6 +141,19 @@ class PaymentReceiptController extends Controller
                 'status'             => 'pendiente',
                 'payment_receipt_id' => null,
             ]);
+
+        // Push notification: receipt rejected
+        try {
+            $pushService = new PushNotificationService();
+            $reason = $request->admin_notes ? ": {$request->admin_notes}" : '';
+            $pushService->sendToUser(
+                $receipt->user_id,
+                '❌ Pago rechazado',
+                "Tu comprobante de \${$receipt->amount} fue rechazado{$reason}",
+                ['type' => 'expense'],
+                $condoId
+            );
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Comprobante rechazado',

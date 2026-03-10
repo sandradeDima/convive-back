@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Charge;
 use App\Models\Unit;
 use App\Models\UnitChargeOverride;
+use App\Models\UnitExpense;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ChargeController extends Controller
@@ -56,9 +58,15 @@ class ChargeController extends Controller
             'is_active' => true,
         ]);
 
+        // Immediately generate expenses if today matches the charge day
+        $generated = $this->generateImmediately($charge);
+
         return response()->json([
-            'message' => 'Cobro creado correctamente',
+            'message' => $generated > 0
+                ? "Cobro creado y {$generated} expensas generadas"
+                : 'Cobro creado correctamente',
             'data' => $charge,
+            'expenses_generated' => $generated,
         ], 201);
     }
 
@@ -218,5 +226,75 @@ class ChargeController extends Controller
         return response()->json([
             'message' => $deleted ? 'Cobro específico eliminado, vuelve al cobro general' : 'No había cobro específico',
         ]);
+    }
+
+    // ── Immediate Charge Generation ──────────────────────────────────
+
+    /**
+     * Generate expenses immediately when a charge is created (if today matches).
+     */
+    private function generateImmediately(Charge $charge): int
+    {
+        $today = Carbon::today();
+        $currentPeriod = $today->format('Y-m');
+
+        $shouldGenerate = false;
+
+        if ($charge->type === 'unico') {
+            $chargeDate = Carbon::parse($charge->charge_date);
+            $shouldGenerate = $today->gte($chargeDate) && $today->isSameMonth($chargeDate);
+        } else {
+            // Recurring: generate if we're on or past the day_of_month this month
+            $shouldGenerate = $today->day >= $charge->day_of_month;
+        }
+
+        if (!$shouldGenerate) return 0;
+
+        $units = Unit::where('condominium_id', $charge->condominium_id)->get();
+        $overrides = UnitChargeOverride::where('charge_id', $charge->id)
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('unit_id');
+
+        $months = [
+            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+            9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+        ];
+
+        $dueDate = $today->copy()->endOfMonth();
+        $generated = 0;
+
+        foreach ($units as $unit) {
+            $exists = UnitExpense::where('charge_id', $charge->id)
+                ->where('unit_id', $unit->id)
+                ->where('period', $currentPeriod)
+                ->exists();
+
+            if ($exists) continue;
+
+            $override = $overrides->get($unit->id);
+            $amount = $override ? $override->amount : $charge->amount;
+
+            UnitExpense::create([
+                'condominium_id' => $charge->condominium_id,
+                'unit_id' => $unit->id,
+                'charge_id' => $charge->id,
+                'period' => $currentPeriod,
+                'concept' => "{$charge->name} - {$months[$today->month]} {$today->year}",
+                'amount' => $amount,
+                'due_date' => $dueDate,
+                'status' => 'pendiente',
+            ]);
+
+            $generated++;
+        }
+
+        // Deactivate one-time charge after generation
+        if ($charge->type === 'unico' && $generated > 0) {
+            $charge->update(['is_active' => false]);
+        }
+
+        return $generated;
     }
 }

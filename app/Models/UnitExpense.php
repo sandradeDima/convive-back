@@ -9,6 +9,8 @@ class UnitExpense extends Model
     protected $fillable = [
         'condominium_id',
         'unit_id',
+        'charge_id',
+        'period',
         'concept',
         'amount',
         'due_date',

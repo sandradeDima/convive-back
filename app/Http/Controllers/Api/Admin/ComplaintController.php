@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Complaint;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class ComplaintController extends Controller
@@ -82,6 +83,24 @@ class ComplaintController extends Controller
         }
 
         $complaint->save();
+
+        // Push notification: complaint status updated
+        try {
+            $pushService = new PushNotificationService();
+            $statusMsg = match ($request->status) {
+                'atendido' => '✅ Tu queja fue atendida',
+                'descartado' => '❌ Tu queja fue descartada',
+                'en_proceso' => '🔄 Tu queja está en proceso',
+                default => 'Actualización de queja',
+            };
+            $pushService->sendToUser(
+                $complaint->user_id,
+                $statusMsg,
+                $complaint->title,
+                ['type' => 'complaint'],
+                $condominiumId
+            );
+        } catch (\Exception $e) {}
 
         $complaint->load(['user:id,name,email', 'unit:id,name']);
 

@@ -34,6 +34,13 @@ Route::middleware('auth:api')->group(function () {
     Route::post('notifications/{id}/read', [App\Http\Controllers\Api\NotificationController::class, 'markAsRead']);
     Route::post('notifications/read-all', [App\Http\Controllers\Api\NotificationController::class, 'markAllAsRead']);
 
+    // FCM Token
+    Route::post('fcm-token', function (Request $request) {
+        $request->validate(['fcm_token' => 'required|string']);
+        $request->user()->update(['fcm_token' => $request->fcm_token]);
+        return response()->json(['message' => 'Token registrado']);
+    });
+
     // Units resource routes
     Route::apiResource('units', App\Http\Controllers\Api\UnitController::class);
 
@@ -200,5 +207,12 @@ Route::middleware('auth:api')->group(function () {
         Route::post('packages', [App\Http\Controllers\Api\Porter\PorterPackageController::class, 'store']);
         Route::post('packages/{id}/deliver', [App\Http\Controllers\Api\Porter\PorterPackageController::class, 'deliver']);
         Route::get('packages/units', [App\Http\Controllers\Api\Porter\PorterPackageController::class, 'units']);
+
+        // Access Control
+        Route::get('access', [App\Http\Controllers\Api\Porter\PorterAccessController::class, 'index']);
+        Route::post('access', [App\Http\Controllers\Api\Porter\PorterAccessController::class, 'store']);
+        Route::post('access/{id}/exit', [App\Http\Controllers\Api\Porter\PorterAccessController::class, 'registerExit']);
+        Route::get('access/stats', [App\Http\Controllers\Api\Porter\PorterAccessController::class, 'stats']);
+        Route::post('access/scan', [App\Http\Controllers\Api\Porter\PorterAccessController::class, 'scanQR']);
     });
 });

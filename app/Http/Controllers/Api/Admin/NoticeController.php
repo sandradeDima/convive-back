@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Notice;
 use App\Models\Unit;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class NoticeController extends Controller
@@ -95,6 +96,30 @@ class NoticeController extends Controller
         }
 
         $notice->load(['author:id,name', 'units:id,name']);
+
+        // Push notification to residents
+        try {
+            $pushService = new PushNotificationService();
+            $emoji = $request->type === 'urgente' ? '🚨' : '📢';
+            if ($request->target === 'specific' && $request->unit_ids) {
+                foreach ($request->unit_ids as $unitId) {
+                    $pushService->sendToUnit(
+                        $unitId,
+                        "{$emoji} {$notice->title}",
+                        \Illuminate\Support\Str::limit($notice->body, 100),
+                        ['type' => 'notice'],
+                        $condoId
+                    );
+                }
+            } else {
+                $pushService->sendToCondominium(
+                    $condoId,
+                    "{$emoji} {$notice->title}",
+                    \Illuminate\Support\Str::limit($notice->body, 100),
+                    ['type' => 'notice']
+                );
+            }
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Aviso creado correctamente',

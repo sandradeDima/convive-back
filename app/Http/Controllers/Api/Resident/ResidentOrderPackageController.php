@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Resident;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrderPackage;
+use App\Models\User;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class ResidentOrderPackageController extends Controller
@@ -108,6 +110,26 @@ class ResidentOrderPackageController extends Controller
         ]);
 
         $order->load('unit:id,name');
+
+        // Push notification to porters
+        try {
+            $pushService = new PushNotificationService();
+            $porters = User::whereHas('profiles', function ($q) use ($profile) {
+                $q->where('condominium_id', $profile->condominium_id)
+                    ->where('role', 'guard');
+            })->whereNotNull('fcm_token')->get();
+
+            $unitName = $profile->unit?->name ?? 'sin unidad';
+            foreach ($porters as $porter) {
+                $pushService->sendToUser(
+                    $porter->id,
+                    '📦 Paquete esperado',
+                    "{$user->name} ({$unitName}) espera un paquete de {$validated['carrier']}",
+                    ['type' => 'package'],
+                    $profile->condominium_id
+                );
+            }
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Notificación enviada al guardia',

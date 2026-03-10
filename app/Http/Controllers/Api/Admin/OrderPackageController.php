@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\OrderPackage;
 use App\Models\Unit;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class OrderPackageController extends Controller
@@ -105,6 +106,23 @@ class OrderPackageController extends Controller
 
         $order->load('unit:id,name');
 
+        // Push notification to unit residents
+        if ($order->unit_id) {
+            try {
+                $pushService = new PushNotificationService();
+                $carrier = $order->carrier ?? 'un transportista';
+                $pushService->sendToUnit(
+                    $order->unit_id,
+                    '📦 Paquete recibido',
+                    "Tienes un paquete de {$carrier} en portería",
+                    ['type' => 'package'],
+                    $condominiumId
+                );
+            } catch (\Exception $e) {
+                // Don't fail package creation if push fails
+            }
+        }
+
         return response()->json([
             'message' => 'Package registered successfully',
             'data'    => $this->formatOrder($order),
@@ -130,6 +148,20 @@ class OrderPackageController extends Controller
             'delivered_at' => now(),
             'delivered_by' => $request->user()->id,
         ]);
+
+        // Push notification: package delivered
+        if ($order->unit_id) {
+            try {
+                $pushService = new PushNotificationService();
+                $pushService->sendToUnit(
+                    $order->unit_id,
+                    '✅ Paquete entregado',
+                    "Tu paquete de {$order->carrier} ha sido entregado",
+                    ['type' => 'package'],
+                    $condominiumId
+                );
+            } catch (\Exception $e) {}
+        }
 
         return response()->json([
             'message' => 'Package marked as delivered',

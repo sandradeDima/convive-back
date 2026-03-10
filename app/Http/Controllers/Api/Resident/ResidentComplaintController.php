@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Complaint;
 use App\Models\Unit;
+use App\Models\User;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class ResidentComplaintController extends Controller
@@ -72,6 +74,25 @@ class ResidentComplaintController extends Controller
             'description' => $request->description,
             'status' => 'pendiente',
         ]);
+
+        // Push notification to admins
+        try {
+            $pushService = new PushNotificationService();
+            $admins = User::whereHas('profiles', function ($q) use ($condominium) {
+                $q->where('condominium_id', $condominium->id)
+                    ->where('role', 'admin');
+            })->whereNotNull('fcm_token')->get();
+
+            foreach ($admins as $admin) {
+                $pushService->sendToUser(
+                    $admin->id,
+                    '📩 Nueva queja recibida',
+                    "{$user->name}: {$complaint->title}",
+                    ['type' => 'complaint'],
+                    $condominium->id
+                );
+            }
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Reclamo enviado exitosamente',

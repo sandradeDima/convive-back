@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Reservation;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
 class ReservationController extends Controller
@@ -109,6 +110,18 @@ class ReservationController extends Controller
             'admin_notes' => $request->input('admin_notes'),
         ]);
 
+        // Push notification: reservation approved
+        try {
+            $pushService = new PushNotificationService();
+            $pushService->sendToUser(
+                $reservation->user_id,
+                '✅ Reservación aprobada',
+                "Tu reservación de {$reservation->commonArea->name} fue aprobada",
+                ['type' => 'reservation'],
+                $condominiumId
+            );
+        } catch (\Exception $e) {}
+
         return response()->json([
             'message' => 'Reservation approved successfully',
             'data'    => $this->formatReservation($reservation->fresh()->load(['commonArea:id,name', 'user:id,name'])),
@@ -139,6 +152,19 @@ class ReservationController extends Controller
             'reviewed_at' => now(),
             'admin_notes' => $request->input('admin_notes'),
         ]);
+
+        // Push notification: reservation rejected
+        try {
+            $pushService = new PushNotificationService();
+            $reason = $request->input('admin_notes') ? ": {$request->input('admin_notes')}" : '';
+            $pushService->sendToUser(
+                $reservation->user_id,
+                '❌ Reservación rechazada',
+                "Tu reservación de {$reservation->commonArea->name} fue rechazada{$reason}",
+                ['type' => 'reservation'],
+                $condominiumId
+            );
+        } catch (\Exception $e) {}
 
         return response()->json([
             'message' => 'Reservation rejected successfully',

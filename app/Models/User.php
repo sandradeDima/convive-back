@@ -23,6 +23,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'fcm_token',
         'must_change_password',
         'is_platform_admin',
         'is_manager',
