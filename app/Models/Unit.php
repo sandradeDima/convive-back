@@ -60,6 +60,14 @@ class Unit extends Model
     }
 
     /**
+     * Get the expenses associated with this unit.
+     */
+    public function unitExpenses(): HasMany
+    {
+        return $this->hasMany(UnitExpense::class);
+    }
+
+    /**
      * Get the invitations associated with this unit.
      */
     public function invitations(): HasMany

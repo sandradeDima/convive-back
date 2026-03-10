@@ -6,6 +6,7 @@ use App\Enums\PetType;
 use App\Enums\ProfileRole;
 use App\Enums\ProfileStatus;
 use App\Enums\UnitStatus;
+use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Pet;
 use App\Models\Profile;
 use App\Models\Unit;
@@ -14,78 +15,94 @@ use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UnitController
 {
+    use ResolvesCondominium;
+
     /**
      * Display a listing of units for the current condominium.
      * Includes main resident for each unit.
      */
     public function index(Request $request)
     {
-        // Get the authenticated user
-        $user = $request->user();
-        
-        // Get condominium_id from request or user's first profile
-        $condominiumId = $request->input('condominium_id') 
-            ?? $user->profiles()->first()?->condominium_id;
+        $condominiumId = $this->getCondominiumId($request);
 
         if (!$condominiumId) {
-            return response()->json([
-                'message' => 'No condominium context found'
-            ], 400);
+            return response()->json(['message' => 'No condominium context found'], 400);
         }
 
-        // Retrieve all units for the condominium
-        $units = Unit::where('condominium_id', $condominiumId)
-            ->with([
-                'profiles' => function ($query) {
-                    // Get residents (owners and tenants)
-                    $query->where('role', ProfileRole::RESIDENT)
-                          ->whereIn('occupant_type', ['owner', 'tenant'])
-                          ->orderByRaw("FIELD(occupant_type, 'owner', 'tenant')");
-                },
-                'profiles.user'
-            ])
-            ->orderBy('name')
-            ->get();
+        $perPage = (int) $request->input('per_page', 15);
+        $search  = $request->input('search', '');
+        $page    = (int) $request->input('page', 1);
 
-        // Transform to include mainResident and residents list
-        $units = $units->map(function ($unit) {
-            // Get main resident (first profile - owner has priority)
+        $query = Unit::where('condominium_id', $condominiumId)
+            ->with([
+                'profiles' => function ($q) {
+                    $q->where('role', ProfileRole::RESIDENT)
+                      ->whereIn('occupant_type', ['owner', 'tenant', 'family'])
+                      ->orderByRaw("FIELD(occupant_type, 'owner', 'tenant', 'family')");
+                },
+                'profiles.user',
+            ])
+            ->orderBy('name');
+
+        // Apply search filter on unit name or main resident name/email
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhereHas('profiles.user', function ($q2) use ($search) {
+                      $q2->where('name', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $paginated = $query->paginate($perPage, ['*'], 'page', $page);
+
+        $items = collect($paginated->items())->map(function ($unit) {
             $mainProfile = $unit->profiles->first();
             $unit->main_resident = $mainProfile ? [
-                'id' => $mainProfile->user->id,
-                'name' => $mainProfile->user->name,
-                'email' => $mainProfile->user->email,
-                'phone' => $mainProfile->phone ?? null,
+                'id'         => $mainProfile->user->id,
+                'name'       => $mainProfile->user->name,
+                'email'      => $mainProfile->user->email,
+                'phone'      => $mainProfile->phone ?? null,
                 'is_primary' => true,
                 'owner_type' => $mainProfile->occupant_type,
             ] : null;
-            
-            // Map all profiles to residents
+
             $unit->residents = $unit->profiles->map(function ($profile) {
                 return [
-                    'id' => $profile->id,
-                    'name' => $profile->user->name,
-                    'email' => $profile->user->email,
-                    'phone' => $profile->phone ?? null,
+                    'id'         => $profile->id,
+                    'name'       => $profile->user->name,
+                    'email'      => $profile->user->email,
+                    'phone'      => $profile->phone ?? null,
                     'is_primary' => $profile->occupant_type === 'owner',
                     'owner_type' => $profile->occupant_type,
                 ];
             });
-            
-            unset($unit->profiles); // Remove profiles from response
+
+            unset($unit->profiles);
             return $unit;
         });
 
         return response()->json([
             'message' => 'Units retrieved successfully',
-            'data' => $units
+            'data'    => $items,
+            'meta'    => [
+                'current_page' => $paginated->currentPage(),
+                'last_page'    => $paginated->lastPage(),
+                'per_page'     => $paginated->perPage(),
+                'total'        => $paginated->total(),
+            ],
         ]);
     }
+
+
+
 
     /**
      * Display the specified unit with all relationships.
@@ -164,7 +181,7 @@ class UnitController
         if ($request->status === 'occupied') {
             $rules['resident_email'] = ['required', 'email', 'max:255'];
             $rules['resident_name'] = ['required', 'string', 'max:255'];
-            $rules['occupant_type'] = ['required', 'in:owner,tenant'];
+            $rules['occupant_type'] = ['required', 'in:owner,tenant,family'];
         }
 
         $validated = $request->validate($rules);
@@ -190,6 +207,19 @@ class UnitController
                 $user = User::where('email', $validated['resident_email'])->first();
                 $isNewUser = false;
 
+                // Check for role conflict: admin/manager cannot be resident
+                if ($user) {
+                    $isAdminOrManager = $user->is_manager || Profile::where('user_id', $user->id)
+                        ->where('role', ProfileRole::ADMIN)
+                        ->exists();
+
+                    if ($isAdminOrManager) {
+                        return response()->json([
+                            'message' => 'Este correo ya tiene una cuenta como administrador/gestor en la plataforma. No se puede registrar como residente.',
+                        ], 422);
+                    }
+                }
+
                 if (!$user) {
                     $isNewUser = true;
                     $tempPassword = Str::random(12);
@@ -212,10 +242,13 @@ class UnitController
                     'occupant_type' => $validated['occupant_type'],
                 ]);
 
-                // TODO: Send invitation email if new user
-                // if ($isNewUser) {
-                //     Mail::to($user->email)->queue(new ResidentInvitationMail($user, $tempPassword, $condominium));
-                // }
+                // Send invitation email if new user
+                if ($isNewUser && isset($tempPassword)) {
+                    $condominium = $unit->condominium;
+                    Mail::to($user->email)->queue(
+                        new \App\Mail\ResidentInvitationMail($user, $tempPassword, $condominium, $unit)
+                    );
+                }
 
                 $resident = $user->load('profiles');
             }
@@ -233,7 +266,7 @@ class UnitController
      */
     public function addResident(Request $request, $unitId)
     {
-        $unit = Unit::find($unitId);
+        $unit = Unit::with('condominium')->find($unitId);
 
         if (!$unit) {
             return response()->json([
@@ -252,13 +285,37 @@ class UnitController
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
-            'occupant_type' => ['required', 'in:owner,tenant'],
+            'occupant_type' => ['required', 'in:owner,tenant,family'],
+            'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
         return DB::transaction(function () use ($validated, $unit) {
             // Find or create user
             $user = User::where('email', $validated['email'])->first();
             $isNewUser = false;
+
+            // Check for role conflict: admin/manager/guard cannot be resident
+            if ($user) {
+                $isAdminOrManager = $user->is_manager || Profile::where('user_id', $user->id)
+                    ->where('role', ProfileRole::ADMIN)
+                    ->exists();
+
+                if ($isAdminOrManager) {
+                    return response()->json([
+                        'message' => 'Este correo ya tiene una cuenta como administrador/gestor en la plataforma. No se puede registrar como residente.',
+                    ], 422);
+                }
+
+                $isGuard = Profile::where('user_id', $user->id)
+                    ->where('role', ProfileRole::GUARD)
+                    ->exists();
+
+                if ($isGuard) {
+                    return response()->json([
+                        'message' => 'Este correo ya tiene una cuenta como portero en la plataforma. No se puede registrar como residente.',
+                    ], 422);
+                }
+            }
 
             if (!$user) {
                 $isNewUser = true;
@@ -291,9 +348,15 @@ class UnitController
                 'role' => ProfileRole::RESIDENT,
                 'status' => ProfileStatus::ACTIVE,
                 'occupant_type' => $validated['occupant_type'],
+                'phone' => $validated['phone'] ?? null,
             ]);
 
-            // TODO: Send invitation email if new user
+            // Send invitation email if new user
+            if ($isNewUser && isset($tempPassword)) {
+                Mail::to($user->email)->queue(
+                    new \App\Mail\ResidentInvitationMail($user, $tempPassword, $unit->condominium, $unit)
+                );
+            }
 
             return response()->json([
                 'message' => 'Resident added successfully',
@@ -303,6 +366,7 @@ class UnitController
                     'email' => $user->email,
                     'occupant_type' => $profile->occupant_type,
                     'is_new_user' => $isNewUser,
+                    'invitation_sent' => $isNewUser,
                 ]
             ], 201);
         });
@@ -345,7 +409,7 @@ class UnitController
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'occupant_type' => ['sometimes', 'in:owner,tenant'],
+            'occupant_type' => ['sometimes', 'in:owner,tenant,family'],
         ]);
 
         return DB::transaction(function () use ($validated, $profile) {
@@ -393,10 +457,12 @@ class UnitController
 
     /**
      * Set a resident as the primary resident for a unit.
+     * - Revokes access from the previous primary resident.
+     * - Sends invitation email to the new primary if they haven't activated yet.
      */
     public function setPrimaryResident(Request $request, $unitId, $residentId)
     {
-        $unit = Unit::find($unitId);
+        $unit = Unit::with('condominium')->find($unitId);
 
         if (!$unit) {
             return response()->json([
@@ -412,7 +478,7 @@ class UnitController
             ], 403);
         }
 
-        // Find the profile (resident)
+        // Find the profile (resident) to set as primary
         $profile = Profile::where('unit_id', $unitId)
             ->where('id', $residentId)
             ->where('role', ProfileRole::RESIDENT)
@@ -425,14 +491,48 @@ class UnitController
         }
 
         return DB::transaction(function () use ($unit, $profile) {
-            // Remove primary status from all residents in this unit
+            // 1) Find the OLD primary and revoke their access
+            $oldPrimary = Profile::where('unit_id', $unit->id)
+                ->where('role', ProfileRole::RESIDENT)
+                ->where('is_primary', true)
+                ->where('id', '!=', $profile->id)
+                ->first();
+
+            if ($oldPrimary) {
+                $oldPrimary->is_primary = false;
+                $oldPrimary->status = ProfileStatus::INACTIVE;
+                $oldPrimary->save();
+
+                // Revoke all OAuth tokens for the old primary user
+                $oldUser = $oldPrimary->user;
+                if ($oldUser) {
+                    $oldUser->tokens()->delete();
+                }
+            }
+
+            // 2) Remove primary from ALL residents (safety)
             Profile::where('unit_id', $unit->id)
                 ->where('role', ProfileRole::RESIDENT)
+                ->where('id', '!=', $profile->id)
                 ->update(['is_primary' => false]);
 
-            // Set this resident as primary
+            // 3) Set the new resident as primary and active
             $profile->is_primary = true;
+            $profile->status = ProfileStatus::ACTIVE;
             $profile->save();
+
+            // 4) Send invitation if user hasn't activated account yet
+            $newUser = $profile->user;
+            if ($newUser && $newUser->must_change_password) {
+                // Regenerate temp password so we can include it in the email
+                $tempPassword = Str::random(8);
+                $newUser->password = Hash::make($tempPassword);
+                $newUser->save();
+
+                \Illuminate\Support\Facades\Mail::to($newUser->email)->queue(
+                    new \App\Mail\ResidentInvitationMail($newUser, $tempPassword, $unit->condominium, $unit)
+                );
+            }
 
             return response()->json([
                 'message' => 'Primary resident set successfully',
@@ -440,7 +540,8 @@ class UnitController
                     'id' => $profile->id,
                     'name' => $profile->user->name,
                     'is_primary' => $profile->is_primary,
-                ]
+                ],
+                'invitation_sent' => $newUser->must_change_password ?? false,
             ], 200);
         });
     }
@@ -504,8 +605,8 @@ class UnitController
 
         $validated = $request->validate([
             'plate' => ['required', 'string', 'max:255', 'unique:vehicles,plate'],
-            'brand' => ['required', 'string', 'max:255'],
-            'model' => ['required', 'string', 'max:255'],
+            'brand' => ['nullable', 'string', 'max:255'],
+            'model' => ['nullable', 'string', 'max:255'],
             'color' => ['nullable', 'string', 'max:255'],
             'parking_spot' => ['nullable', 'string', 'max:255'],
         ]);

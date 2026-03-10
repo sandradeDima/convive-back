@@ -65,10 +65,35 @@ class CondoAdminController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            'email' => ['required', 'email'],
             'condominium_ids' => ['nullable', 'array'],
             'condominium_ids.*' => ['exists:condominiums,id'],
         ]);
+
+        // Check for role conflict: if email belongs to a resident, block it
+        $existingUser = User::where('email', $validated['email'])->first();
+        if ($existingUser) {
+            $hasResidentProfile = Profile::where('user_id', $existingUser->id)
+                ->where('role', ProfileRole::RESIDENT)
+                ->exists();
+
+            if ($hasResidentProfile) {
+                return redirect()->back()->withErrors([
+                    'email' => 'Este correo ya tiene una cuenta como residente en la plataforma. No se puede asignar como administrador/gestor.',
+                ]);
+            }
+
+            // Check if already an admin (to avoid duplicate creation)
+            $isAlreadyAdmin = $existingUser->is_manager || Profile::where('user_id', $existingUser->id)
+                ->where('role', ProfileRole::ADMIN)
+                ->exists();
+
+            if ($isAlreadyAdmin && empty($validated['condominium_ids'])) {
+                return redirect()->back()->withErrors([
+                    'email' => 'Este administrador ya existe en la plataforma.',
+                ]);
+            }
+        }
 
         // Only assign to condominiums if any were selected
         if (!empty($validated['condominium_ids'])) {
@@ -80,14 +105,16 @@ class CondoAdminController extends Controller
                 );
             }
         } else {
-            // Create user without assignments
-            User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
-                'must_change_password' => true,
-                'is_manager' => true,
-            ]);
+            if (!$existingUser) {
+                // Create user without assignments
+                User::create([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
+                    'must_change_password' => true,
+                    'is_manager' => true,
+                ]);
+            }
         }
 
         return redirect()->back()->with('success', 'Administrador creado correctamente.');

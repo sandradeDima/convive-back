@@ -30,6 +30,7 @@ class Condominium extends Model
         'email',
         'phone',
         'logo_path',
+        'payment_qr_path',
         'plan_type',
         'is_active',
     ];
@@ -39,7 +40,7 @@ class Condominium extends Model
      *
      * @var array
      */
-    protected $appends = ['logo_url'];
+    protected $appends = ['logo_url', 'payment_qr_url'];
 
     /**
      * Get the attributes that should be cast.
@@ -102,6 +103,16 @@ class Condominium extends Model
     public function getLogoUrlAttribute(): ?string
     {
         return $this->logo_path ? \Illuminate\Support\Facades\Storage::url($this->logo_path) : null;
+    }
+
+    /**
+     * Get the URL for the payment QR image.
+     *
+     * @return string|null
+     */
+    public function getPaymentQrUrlAttribute(): ?string
+    {
+        return $this->payment_qr_path ? \Illuminate\Support\Facades\Storage::url($this->payment_qr_path) : null;
     }
 
     /**

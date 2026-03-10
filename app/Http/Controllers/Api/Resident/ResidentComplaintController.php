@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Api\Resident;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\Traits\ResolvesCondominium;
+use App\Models\Complaint;
+use App\Models\Unit;
+use Illuminate\Http\Request;
+
+class ResidentComplaintController extends Controller
+{
+    use ResolvesCondominium;
+
+    /**
+     * List complaints for the authenticated resident.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $complaints = Complaint::where('user_id', $user->id)
+            ->with('unit:id,name')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return response()->json([
+            'data' => $complaints->map(fn($c) => [
+                'id' => $c->id,
+                'title' => $c->title,
+                'description' => $c->description,
+                'status' => $c->status,
+                'unit_name' => $c->unit?->name ?? 'N/A',
+                'resolution_note' => $c->resolution_note,
+                'rejection_note' => $c->rejection_note,
+                'resolved_at' => $c->resolved_at?->toIso8601String(),
+                'created_at' => $c->created_at->toIso8601String(),
+            ]),
+        ]);
+    }
+
+    /**
+     * Create a new complaint.
+     */
+    public function store(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'required|string|min:10',
+        ]);
+
+        $user = $request->user();
+
+        // Get user's condominium and unit
+        $condominium = $this->getCondominium($request);
+        if (!$condominium) {
+            return response()->json(['message' => 'No condominium assigned'], 403);
+        }
+
+        // Try to find the user's unit
+        $unit = Unit::where('condominium_id', $condominium->id)
+            ->whereHas('residents', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
+            })
+            ->first();
+
+        $complaint = Complaint::create([
+            'condominium_id' => $condominium->id,
+            'user_id' => $user->id,
+            'unit_id' => $unit?->id,
+            'title' => $request->title,
+            'description' => $request->description,
+            'status' => 'pendiente',
+        ]);
+
+        return response()->json([
+            'message' => 'Reclamo enviado exitosamente',
+            'data' => [
+                'id' => $complaint->id,
+                'title' => $complaint->title,
+                'description' => $complaint->description,
+                'status' => $complaint->status,
+                'unit_name' => $unit?->name ?? 'N/A',
+                'created_at' => $complaint->created_at->toIso8601String(),
+            ],
+        ], 201);
+    }
+}

@@ -30,6 +30,29 @@ class AdminAssignmentService
         $tempPassword = null;
         $isNewOrPending = false;
 
+        // Check for role conflict: if user exists and is a resident or guard, block admin assignment
+        if ($user) {
+            $hasResidentProfile = Profile::where('user_id', $user->id)
+                ->where('role', ProfileRole::RESIDENT)
+                ->exists();
+
+            if ($hasResidentProfile) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'email' => ['Este correo ya tiene una cuenta como residente en la plataforma. No se puede asignar como administrador/gestor.'],
+                ]);
+            }
+
+            $hasGuardProfile = Profile::where('user_id', $user->id)
+                ->where('role', ProfileRole::GUARD)
+                ->exists();
+
+            if ($hasGuardProfile) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'email' => ['Este correo ya tiene una cuenta como portero en la plataforma. No se puede asignar como administrador/gestor.'],
+                ]);
+            }
+        }
+
         if (!$user) {
             // CASE A: Totally new user
             $isNewOrPending = true;

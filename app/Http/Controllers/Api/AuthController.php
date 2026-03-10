@@ -39,6 +39,28 @@ class AuthController extends Controller
         $token = $user->createToken('MobileApp')->accessToken;
         $user->load(['profiles.condominium']);
 
+        // Platform admin: inject synthetic profiles for ALL condominiums
+        if ($user->is_platform_admin) {
+            $allCondos = \App\Models\Condominium::active()->get();
+            $syntheticProfiles = $allCondos->map(fn($condo) => [
+                'id'               => 0,
+                'user_id'          => $user->id,
+                'condominium_id'   => $condo->id,
+                'role'             => 'admin',
+                'status'           => 'active',
+                'condominium'      => $condo,
+            ]);
+            $userData = $user->toArray();
+            $userData['profiles'] = $syntheticProfiles->toArray();
+            $userData['is_platform_admin'] = true;
+
+            return response()->json([
+                'user' => $userData,
+                'access_token' => $token,
+                'token_type' => 'Bearer',
+            ]);
+        }
+
         return response()->json([
             'user' => $user,
             'access_token' => $token,

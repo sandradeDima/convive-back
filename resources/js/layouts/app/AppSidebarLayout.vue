@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LayoutGrid, Building2, Home, LogOut, ShieldCheck } from 'lucide-vue-next';
+import { LayoutGrid, Building2, Home, LogOut, ShieldCheck, Tags } from 'lucide-vue-next';
 import type { BreadcrumbItem } from '@/types';
 import { dashboard, logout } from '@/routes';
 import condoRoutes from '@/routes/condominiums';
 import condoAdminRoutes from '@/routes/condo-admins';
+import spCategoryRoutes from '@/routes/service-provider-categories';
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
@@ -18,6 +19,7 @@ const menuItems = [
     { name: 'Inicio', icon: LayoutGrid, href: dashboard() },
     { name: 'Condominios', icon: Building2, href: condoRoutes.index() },
     { name: 'Gestores', icon: ShieldCheck, href: condoAdminRoutes.index() },
+    { name: 'Categorías Proveedores', icon: Tags, href: spCategoryRoutes.index() },
 ];
 
 const handleLogout = () => {
