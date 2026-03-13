@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 // Rutas públicas
 Route::get('/status', function () {
     return response()->json([
-        'status' => 'ok',
+        'status' => 'ok v2',
         'server' => 'Condolink API',
         'timestamp' => now()->toIso8601String(),
     ]);
