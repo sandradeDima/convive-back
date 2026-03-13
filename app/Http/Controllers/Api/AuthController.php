@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -15,77 +16,81 @@ class AuthController extends Controller
      */
     public function login(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
+        try {
+            Log::info('Login attempt', ['email' => $request->email, 'ip' => $request->ip()]);
 
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json([
-                'message' => 'Credenciales incorrectas',
-            ], 401);
-        }
-
-        // Check for password change requirement
-        if ($user->must_change_password) {
-            return response()->json([
-                'message' => 'Se requiere cambio de contraseña.',
-                'require_password_change' => true,
-            ], 403);
-        }
-
-        $token = $user->createToken('MobileApp')->accessToken;
-        $user->load(['profiles.condominium']);
-
-        // Platform admin: inject synthetic profiles for ALL condominiums
-        if ($user->is_platform_admin) {
-            $allCondos = \App\Models\Condominium::active()->get();
-            $syntheticProfiles = $allCondos->map(fn($condo) => [
-                'id'               => 0,
-                'user_id'          => $user->id,
-                'condominium_id'   => $condo->id,
-                'role'             => 'admin',
-                'status'           => 'active',
-                'condominium'      => $condo,
+            $request->validate([
+                'email' => 'required|email',
+                'password' => 'required',
             ]);
-            $userData = $user->toArray();
-            $userData['profiles'] = $syntheticProfiles->toArray();
-            $userData['is_platform_admin'] = true;
+
+            $user = User::where('email', $request->email)->first();
+
+            if (!$user || !Hash::check($request->password, $user->password)) {
+                Log::warning('Login failed: invalid credentials', ['email' => $request->email, 'ip' => $request->ip()]);
+                return response()->json([
+                    'message' => 'Credenciales incorrectas',
+                ], 401);
+            }
+
+            // Check for password change requirement
+            if ($user->must_change_password) {
+                Log::info('Login blocked: password change required', ['user_id' => $user->id, 'email' => $user->email]);
+                return response()->json([
+                    'message' => 'Se requiere cambio de contraseña.',
+                    'require_password_change' => true,
+                ], 403);
+            }
+
+            $token = $user->createToken('MobileApp')->accessToken;
+            $user->load(['profiles.condominium']);
+
+            // Platform admin: inject synthetic profiles for ALL condominiums
+            if ($user->is_platform_admin) {
+                Log::info('Login successful: platform admin', ['user_id' => $user->id, 'email' => $user->email]);
+                $allCondos = \App\Models\Condominium::active()->get();
+                $syntheticProfiles = $allCondos->map(fn($condo) => [
+                    'id'               => 0,
+                    'user_id'          => $user->id,
+                    'condominium_id'   => $condo->id,
+                    'role'             => 'admin',
+                    'status'           => 'active',
+                    'condominium'      => $condo,
+                ]);
+                $userData = $user->toArray();
+                $userData['profiles'] = $syntheticProfiles->toArray();
+                $userData['is_platform_admin'] = true;
+
+                return response()->json([
+                    'user' => $userData,
+                    'access_token' => $token,
+                    'token_type' => 'Bearer',
+                ]);
+            }
+
+            Log::info('Login successful', ['user_id' => $user->id, 'email' => $user->email]);
 
             return response()->json([
-                'user' => $userData,
+                'user' => $user,
                 'access_token' => $token,
                 'token_type' => 'Bearer',
             ]);
+        } catch (\Exception $e) {
+            Log::error('Login error', [
+                'email' => $request->email,
+                'ip' => $request->ip(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return response()->json(['message' => 'Server Error'], 500);
         }
-
-        return response()->json([
-            'user' => $user,
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-        ]);
     }
 
     /**
      * Send invitation to user.
      */
-    public function sendInvitation(Request $request) 
+    public function sendInvitation(Request $request)
     {
-        // This method usually would be called by Admin, so we might need policy checks.
-        // For simplicity, we assume the user exists or is created here.
-        // User requested: "Crea un método... llamado sendInvitation(User $user)".
-        // Since this is a controller method, it likely receives a request to invite someone.
-        // But the prompt says "Crea un método... (User $user)", implying it might be a helper method or called from another endpoint.
-        // However, I will implement it as a helper protected method AND/OR an endpoint.
-        // User Request: "Crea un método en AuthController... llamado sendInvitation(User $user)."
-        
-        // I'll add it as a public method but it might need to be called from a Route.
-        // But prompt says "Lógica de Invitación (Backend)... Crea un método...".
-        // I'll implement it as a public endpoint for testing, or better, just the logic method.
-        // I'll add a test route for it?
-        // Let's implement logic.
         return response()->json(['message' => 'Not implemented as endpoint']);
     }
 
@@ -94,14 +99,28 @@ class AuthController extends Controller
      */
     public function inviteUser(User $user)
     {
-        $tempPassword = \Illuminate\Support\Str::random(8); // Alphanumeric
-        
-        $user->forceFill([
-            'password' => Hash::make($tempPassword),
-            'must_change_password' => true,
-        ])->save();
+        try {
+            Log::info('Sending invitation', ['user_id' => $user->id, 'email' => $user->email]);
 
-        $user->notify(new \App\Notifications\InvitationSent($tempPassword));
+            $tempPassword = \Illuminate\Support\Str::random(8); // Alphanumeric
+
+            $user->forceFill([
+                'password' => Hash::make($tempPassword),
+                'must_change_password' => true,
+            ])->save();
+
+            $user->notify(new \App\Notifications\InvitationSent($tempPassword));
+
+            Log::info('Invitation sent successfully', ['user_id' => $user->id, 'email' => $user->email]);
+        } catch (\Exception $e) {
+            Log::error('Invitation error', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            throw $e;
+        }
     }
 
     /**
@@ -109,36 +128,51 @@ class AuthController extends Controller
      */
     public function activateAccount(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email|exists:users,email',
-            'temporary_password' => 'required',
-            'new_password' => 'required|min:8|confirmed',
-        ]);
+        try {
+            Log::info('Account activation attempt', ['email' => $request->email, 'ip' => $request->ip()]);
 
-        $user = User::where('email', $request->email)->first();
+            $request->validate([
+                'email' => 'required|email|exists:users,email',
+                'temporary_password' => 'required',
+                'new_password' => 'required|min:8|confirmed',
+            ]);
 
-        if (!Hash::check($request->temporary_password, $user->password)) {
+            $user = User::where('email', $request->email)->first();
+
+            if (!Hash::check($request->temporary_password, $user->password)) {
+                Log::warning('Account activation failed: invalid temporary password', ['user_id' => $user->id, 'email' => $user->email]);
+                return response()->json([
+                    'message' => 'La contraseña temporal es incorrecta.',
+                ], 401);
+            }
+
+            $user->forceFill([
+                'password' => Hash::make($request->new_password),
+                'must_change_password' => false,
+            ])->save();
+
+            // Login automatically
+            $token = $user->createToken('MobileApp')->accessToken;
+
+            $user->load(['profiles.condominium']);
+
+            Log::info('Account activated successfully', ['user_id' => $user->id, 'email' => $user->email]);
+
             return response()->json([
-                'message' => 'La contraseña temporal es incorrecta.',
-            ], 401);
+                'message' => 'Cuenta activada correctamente.',
+                'user' => $user,
+                'access_token' => $token,
+                'token_type' => 'Bearer',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Account activation error', [
+                'email' => $request->email,
+                'ip' => $request->ip(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return response()->json(['message' => 'Server Error'], 500);
         }
-
-        $user->forceFill([
-            'password' => Hash::make($request->new_password),
-            'must_change_password' => false,
-        ])->save();
-
-        // Login automatically
-        $token = $user->createToken('MobileApp')->accessToken;
-
-        $user->load(['profiles.condominium']);
-
-        return response()->json([
-            'message' => 'Cuenta activada correctamente.',
-            'user' => $user,
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-        ]);
     }
 
     /**
@@ -146,8 +180,17 @@ class AuthController extends Controller
      */
     public function user(Request $request)
     {
-        $user = $request->user();
-        $user->load(['profiles.condominium']);
-        return response()->json($user);
+        try {
+            $user = $request->user();
+            Log::info('User profile requested', ['user_id' => $user->id, 'email' => $user->email]);
+            $user->load(['profiles.condominium']);
+            return response()->json($user);
+        } catch (\Exception $e) {
+            Log::error('User profile error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return response()->json(['message' => 'Server Error'], 500);
+        }
     }
 }
