@@ -19,7 +19,7 @@ class ManagerSeeder extends Seeder
 
         // Create a manager and assign to first condominium
         $condo1 = Condominium::where('name', 'Torres del Sol')->first();
-        
+
         if ($condo1) {
             // Manager 1: Assigned to Torres del Sol
             $assignmentService->assign(
@@ -31,7 +31,7 @@ class ManagerSeeder extends Seeder
 
         // Create a manager assigned to multiple condominiums
         $condo2 = Condominium::where('name', 'Residencial Los Olivos')->first();
-        
+
         if ($condo2) {
             // Manager 2: Assigned to Los Olivos
             $assignmentService->assign(
