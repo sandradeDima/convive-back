@@ -204,7 +204,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                             <h4 class="text-lg font-bold text-gray-900 mb-1">Contexto de Seguridad</h4>
                             <p class="text-gray-600 leading-relaxed text-sm">
                                 Estas visualizando la información operativa bajo el rol de **Super Administrador**. 
-                                Todos los cambios realizados se registrarán en el log de auditoría global de Condolink.
+                                Todos los cambios realizados se registrarán en el log de auditoría global de Convive.
                             </p>
                         </div>
                     </div>

@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <title>Invitación a Condolink</title>
+    <title>Invitación a Convive</title>
 </head>
+
 <body>
     <h1>Hola, {{ $user->name }}</h1>
-    <p>Has sido invitado a administrar el condominio <strong>{{ $condominium->name }}</strong> en Condolink.</p>
-    
+    <p>Has sido invitado a administrar el condominio <strong>{{ $condominium->name }}</strong> en Convive.</p>
+
     <p>Tus credenciales temporales son:</p>
     <ul>
         <li><strong>Email:</strong> {{ $user->email }}</li>
@@ -19,4 +21,5 @@
 
     <p>¡Bienvenido a bordo!</p>
 </body>
+
 </html>

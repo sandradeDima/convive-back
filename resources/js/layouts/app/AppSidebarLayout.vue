@@ -36,10 +36,10 @@ const handleLogout = () => {
                 <Link :href="dashboard()" class="flex flex-col items-center">
                     <img 
                         src="/images/logo_white.png" 
-                        alt="Condolink" 
+                        alt="Convive" 
                         class="h-12 w-auto mb-1"
                     />
-                    <span class="text-sm font-light tracking-wider">CONDOLINK</span>
+                    <span class="text-sm font-light tracking-wider">CONVIVE</span>
                 </Link>
             </div>
 

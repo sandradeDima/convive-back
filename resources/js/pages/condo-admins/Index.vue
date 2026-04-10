@@ -285,7 +285,9 @@ const deleteAdmin = (id: number) => {
 
                 <!-- Modal de Edición -->
                 <Dialog v-model:open="isEditModalOpen">
-                    <DialogContent class="sm:max-w-[550px] border border-gray-300">
+                    <DialogContent 
+                        @openAutoFocus.prevent
+                        class="sm:max-w-[550px] border border-gray-300">
                         <DialogHeader>
                             <DialogTitle class="text-xl font-bold">Editar Gestor</DialogTitle>
                             <DialogDescription>

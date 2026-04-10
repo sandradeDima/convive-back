@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <title>Bienvenido a Condolink</title>
+    <title>Bienvenido a Convive</title>
 </head>
+
 <body>
     <h1>Hola, {{ $user->name }}</h1>
-    <p>Has sido registrado como residente principal de la <strong>Unidad {{ $unit->name }}</strong> en el condominio <strong>{{ $condominium->name }}</strong>.</p>
+    <p>Has sido registrado como residente principal de la <strong>Unidad {{ $unit->name }}</strong> en el condominio
+        <strong>{{ $condominium->name }}</strong>.
+    </p>
 
-    <p>Tus credenciales para acceder a la aplicación Condolink son:</p>
+    <p>Tus credenciales para acceder a la aplicación Convive son:</p>
     <ul>
         <li><strong>Email:</strong> {{ $user->email }}</li>
         <li><strong>Contraseña temporal:</strong> {{ $tempPassword }}</li>
@@ -28,4 +32,5 @@
 
     <p>¡Bienvenido a bordo!</p>
 </body>
+
 </html>

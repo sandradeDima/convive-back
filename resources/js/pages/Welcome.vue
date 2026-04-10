@@ -9,23 +9,22 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Bienvenido - Condolink" />
+    <Head title="Bienvenido - Convive" />
     
     <div class="flex min-h-screen flex-col items-center justify-center bg-white">
         <!-- Contenedor Central -->
         <div class="w-full max-w-4xl px-6 py-12 text-center">
-            <!-- Logo Condolink Verde -->
             <div class="mb-12 flex justify-center">
                 <img 
                     src="/images/logo_green.png" 
-                    alt="Condolink" 
+                    alt="Convive" 
                     class="h-24 w-auto"
                 />
             </div>
 
             <!-- Título Principal -->
             <h1 class="mb-4 text-5xl font-bold text-gray-900">
-                Bienvenido a Condolink
+                Bienvenido a Convive
             </h1>
             
             <!-- Subtítulo -->
@@ -101,7 +100,7 @@ defineProps<{
 
         <!-- Footer -->
         <footer class="mt-auto py-8 text-center text-sm text-gray-500">
-            <p>&copy; {{ new Date().getFullYear() }} Condolink. Todos los derechos reservados.</p>
+            <p>&copy; {{ new Date().getFullYear() }} Convive. Todos los derechos reservados.</p>
         </footer>
     </div>
 </template>
