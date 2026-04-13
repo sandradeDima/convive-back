@@ -37,14 +37,14 @@ class InvitationSent extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-                    ->subject('Invitación a Condolink - Acceso Inicial')
-                    ->greeting('¡Hola ' . $notifiable->name . '!')
-                    ->line('Has sido invitado a formar parte de Condolink.')
-                    ->line('Para acceder por primera vez, utiliza el siguiente código como contraseña temporal:')
-                    ->line('**' . $this->password . '**')
-                    ->line('Al iniciar sesión, se te pedirá que cambies esta contraseña por una segura.')
-                    ->action('Acceder a la App', url('/')) // O deep link a la app móvil
-                    ->line('Gracias por usar nuestra aplicación!');
+            ->subject('Invitación a Convive - Acceso Inicial')
+            ->greeting('¡Hola ' . $notifiable->name . '!')
+            ->line('Has sido invitado a formar parte de Convive.')
+            ->line('Para acceder por primera vez, utiliza el siguiente código como contraseña temporal:')
+            ->line('**' . $this->password . '**')
+            ->line('Al iniciar sesión, se te pedirá que cambies esta contraseña por una segura.')
+            ->action('Acceder a la App', url('/')) // O deep link a la app móvil
+            ->line('Gracias por usar nuestra aplicación!');
     }
 
     /**

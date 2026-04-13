@@ -12,7 +12,7 @@ defineProps<{
     <div
         class="relative grid min-h-dvh flex-col items-center justify-center lg:max-w-none lg:grid-cols-2 lg:px-0"
     >
-        <!-- Panel Izquierdo - Branding Condolink -->
+        <!-- Panel Izquierdo - Branding Convive -->
         <div
             class="relative hidden h-full flex-col justify-center p-10 text-white lg:flex"
             style="background: linear-gradient(135deg, #30ae81 0%, #268d6a 100%)"
@@ -25,7 +25,7 @@ defineProps<{
                 >
                     <img 
                         src="/images/logo_white.png" 
-                        alt="Condolink" 
+                        alt="Convive" 
                         class="h-24 w-auto"
                     />
                 </Link>
@@ -52,7 +52,7 @@ defineProps<{
                     <Link :href="home()">
                         <img 
                             src="/images/logo_green.png" 
-                            alt="Condolink" 
+                            alt="Convive" 
                             class="h-16 w-auto"
                         />
                     </Link>

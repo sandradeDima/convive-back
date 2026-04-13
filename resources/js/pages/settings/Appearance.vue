@@ -41,7 +41,7 @@ const breadcrumbItems: BreadcrumbItem[] = [
                                 Modo Claro Activado
                             </h3>
                             <p class="text-gray-600">
-                                Condolink utiliza un tema claro optimizado para ofrecer la mejor experiencia visual. 
+                                Convive utiliza un tema claro optimizado para ofrecer la mejor experiencia visual. 
                                 Nuestro diseño está cuidadosamente calibrado con colores y contrastes que facilitan 
                                 la lectura y navegación en todo momento.
                             </p>

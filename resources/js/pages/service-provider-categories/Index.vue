@@ -101,6 +101,8 @@ function deleteCategory(category: Category) {
     if (!confirm(`¿Estás seguro de eliminar la categoría "${category.name}"?`)) return;
     router.delete(spCategoryRoutes.destroy(category.id).url);
 }
+
+
 </script>
 
 <template>
@@ -123,13 +125,14 @@ function deleteCategory(category: Category) {
 
             <!-- Table -->
             <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+              
                 <Table>
                     <TableHeader>
-                        <TableRow class="bg-gray-50/50 border-gray-100 hover:bg-gray-50/50">
-                            <TableHead class="font-black text-gray-400 text-xs h-10 px-6 w-[10%]">ICONO</TableHead>
-                            <TableHead class="font-black text-gray-400 text-xs h-10 w-[45%]">NOMBRE</TableHead>
-                            <TableHead class="font-black text-gray-400 text-xs h-10 w-[25%]">PROVEEDORES</TableHead>
-                            <TableHead class="font-black text-gray-400 text-xs h-10 text-right px-6 w-[20%]">ACCIONES</TableHead>
+                        <TableRow class="bg-gray-50/50 text-white border-gray-100 hover:bg-gray-50/50">
+                            <TableHead class="font-black text-white text-xs h-10 px-6 w-[10%]">ICONO</TableHead>
+                            <TableHead class="font-black text-white text-xs h-10 w-[45%]">NOMBRE</TableHead>
+                            <TableHead class="font-black text-white text-xs h-10 w-[25%]">PROVEEDORES</TableHead>
+                            <TableHead class="font-black text-white text-xs h-10 text-right px-6 w-[20%]">ACCIONES</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -177,7 +180,7 @@ function deleteCategory(category: Category) {
 
         <!-- Create/Edit Dialog -->
         <Dialog v-model:open="showDialog">
-            <DialogContent class="sm:max-w-md">
+            <DialogContent @openAutoFocus.prevent class="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle class="text-lg font-black">
                         {{ editingCategory ? 'Editar Categoría' : 'Nueva Categoría' }}

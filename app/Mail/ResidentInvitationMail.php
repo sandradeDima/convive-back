@@ -29,7 +29,7 @@ class ResidentInvitationMail extends Mailable implements ShouldQueue
 
     public function build()
     {
-        return $this->subject("Bienvenido a {$this->condominium->name} - Condolink")
-                    ->view('emails.resident-invitation');
+        return $this->subject("Bienvenido a {$this->condominium->name} - Convive")
+            ->view('emails.resident-invitation');
     }
 }
