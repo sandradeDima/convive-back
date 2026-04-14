@@ -106,6 +106,11 @@ Route::middleware('auth:api')->group(function () {
         Route::put('charges/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'update']);
         Route::put('charges/{id}/toggle', [App\Http\Controllers\Api\Admin\ChargeController::class, 'toggle']);
         Route::delete('charges/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'destroy']);
+        Route::get('charge_list_devolution_user/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'charge_list_devolution_user']);  
+
+
+
+
 
         // Charge Overrides (unit-specific charges)
         Route::get('charges/{chargeId}/overrides', [App\Http\Controllers\Api\Admin\ChargeController::class, 'overrides']);

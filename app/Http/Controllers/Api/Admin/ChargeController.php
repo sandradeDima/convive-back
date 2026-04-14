@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\Charge;
+use App\Models\PaymentReceipt;
 use App\Models\Unit;
 use App\Models\UnitChargeOverride;
 use App\Models\UnitExpense;
@@ -30,7 +31,7 @@ class ChargeController extends Controller
 
         return response()->json(['data' => $charges]);
     }
-
+   
     public function store(Request $request)
     {
         $request->validate([
@@ -297,4 +298,32 @@ class ChargeController extends Controller
 
         return $generated;
     }
+
+     public function charge_list_devolution_user($id)
+    {
+ 
+            $paymentReceiptIds = UnitExpense::where('charge_id', $id)
+                ->where('status', 'pagado')
+                ->whereNotNull('payment_receipt_id')
+                ->distinct()
+                ->pluck('payment_receipt_id');
+
+            $receipts = PaymentReceipt::with('user:id,name')
+                ->whereIn('id', $paymentReceiptIds)
+                ->get()
+                ->map(fn($r) => [
+                    'id' => $r->id,
+                    'concept' => $r->concept,
+                    'amount' => $r->amount,
+                    'status' => $r->status,
+                    'user_id' => $r->user_id,
+                    'user_name' => $r->user?->name,
+                    ]);
+  
+      
+     
+    
+        return response()->json(['data' => $receipts]);
+    }
+
 }
