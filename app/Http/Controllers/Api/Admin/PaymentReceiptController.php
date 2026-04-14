@@ -106,7 +106,7 @@ class PaymentReceiptController extends Controller
             $pushService->sendToUser(
                 $receipt->user_id,
                 '✅ Pago aprobado',
-                "Tu comprobante de \${$receipt->amount} fue aprobado",
+                "Tu comprobante de Bs {$receipt->amount} fue aprobado",
                 ['type' => 'expense'],
                 $condoId
             );
