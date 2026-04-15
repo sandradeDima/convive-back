@@ -8,10 +8,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
 
+use App\Models\Profile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Request;
+use App\Services\AdminAssignmentService;
 
 class CondominiumController extends Controller
 {
+    protected $adminAssignmentService;
+
+    public function __construct(AdminAssignmentService $adminAssignmentService)
+    {
+        $this->adminAssignmentService = $adminAssignmentService;
+    }
     /**
      * Display a listing of the condominiums.
      */
@@ -20,17 +29,20 @@ class CondominiumController extends Controller
         $query = Condominium::query();
 
         // If NOT a Platform Admin, filter by assigned condominiums only
-        if (! $request->user()->isPlatformAdmin()) {
-            $query->whereHas('profiles', function($q) use ($request) {
+        if (!$request->user()->isPlatformAdmin()) {
+            $query->whereHas('profiles', function ($q) use ($request) {
                 $q->where('user_id', $request->user()->id)
-                  ->where('role', \App\Enums\ProfileRole::ADMIN);
+                    ->where('role', \App\Enums\ProfileRole::ADMIN);
             });
         }
 
         // Load relationships and prepare data
-        $condominiums = $query->with(['profiles' => function ($query) {
-            $query->where('role', \App\Enums\ProfileRole::ADMIN);
-        }, 'profiles.user'])->latest()->get()->map(function ($condo) {
+        $condominiums = $query->with([
+            'profiles' => function ($query) {
+                $query->where('role', \App\Enums\ProfileRole::ADMIN);
+            },
+            'profiles.user'
+        ])->latest()->get()->map(function ($condo) {
             return array_merge($condo->toArray(), [
                 'logo_url' => $condo->logo_url,
                 'admins' => $condo->profiles
@@ -97,9 +109,24 @@ class CondominiumController extends Controller
      */
     public function edit(Condominium $condominium): Response
     {
-        $condominium->load(['profiles' => function ($query) {
-            $query->where('role', \App\Enums\ProfileRole::ADMIN);
-        }, 'profiles.user']);
+        $condominium->load([
+            'profiles' => function ($query) {
+                $query->where('role', \App\Enums\ProfileRole::ADMIN);
+            },
+            'profiles.user'
+        ]);
+
+        $alreadyAssignedUserIds = $condominium->profiles()
+            ->where('role', \App\Enums\ProfileRole::ADMIN)
+            ->pluck('user_id');
+
+        $availableAdmins = \App\Models\User::where('is_manager', true)
+            ->whereNotIn('id', $alreadyAssignedUserIds)
+            ->get(['id', 'name', 'email']);
+
+        $administradores = Profile::where('condominium_id', $condominium->id)
+            ->where('role', \App\Enums\ProfileRole::ADMIN)
+            ->get();
 
         return Inertia::render('condominiums/Edit', [
             'condominium' => array_merge($condominium->toArray(), [
@@ -108,8 +135,10 @@ class CondominiumController extends Controller
                     ->where('role', \App\Enums\ProfileRole::ADMIN)
                     ->map(fn($p) => $p->user)
                     ->filter()
-                    ->values()
+                    ->values(),
+                'administradores' => $administradores,
             ]),
+            'availableAdmins' => $availableAdmins,
         ]);
     }
 
@@ -132,5 +161,31 @@ class CondominiumController extends Controller
 
         return redirect()->route('condominiums.index')
             ->with('success', 'Condominio actualizado correctamente.');
+    }
+    public function assign(Request $request, Condominium $condominium)
+    {
+        $adminId = $request->input('admin_id');
+        $user = \App\Models\User::findOrFail($adminId);
+
+        $this->adminAssignmentService->assign(
+            $user->email,
+            $condominium->id,
+            $user->name
+        );
+
+        return back()->with('success', 'Admin asignado con éxito');
+    }
+
+    /**
+     * Remove the specified administrator profile from a condominium.
+     */
+    public function removeAdmin(Condominium $condominium, \App\Models\User $user)
+    {
+        Profile::where('user_id', $user->id)
+            ->where('condominium_id', $condominium->id)
+            ->where('role', \App\Enums\ProfileRole::ADMIN)
+            ->delete();
+
+        return back()->with('success', 'Administrador removido del condominio.');
     }
 }

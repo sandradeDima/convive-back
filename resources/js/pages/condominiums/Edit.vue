@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Head, useForm, Link } from '@inertiajs/vue3';
+import { Head, useForm, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Save, Building2, Trash2, Plus } from 'lucide-vue-next';
+import { ArrowLeft, Save, Building2, Trash2, Plus, Loader2 } from 'lucide-vue-next';
+import { ref } from 'vue';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { type BreadcrumbItem } from '@/types';
 import condoRoutes from '@/routes/condominiums';
+import { toast } from 'vue-sonner';
 
 interface Condominium {
     id: number;
@@ -34,10 +36,20 @@ interface Condominium {
         name: string;
         email: string;
     }[];
+    administradores: {
+        id: number;
+        name: string;
+        email: string;
+    }[];
 }
 
 const props = defineProps<{
     condominium: Condominium;
+    availableAdmins: {
+        id: number;
+        name: string;
+        email: string;
+    }[];
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -66,6 +78,15 @@ const form = useForm({
     is_active: props.condominium.is_active,
 });
 
+const adminForm = useForm({
+    admin_id: '' as number | string,
+    name: '',
+    email: '',
+});
+
+const showAdminDialog = ref(false);
+const selectedAdminId = ref<number | string>('');
+
 const handleFileChange = (e: Event) => {
     const target = e.target as HTMLInputElement;
     if (target.files?.length) {
@@ -80,6 +101,31 @@ const submit = () => {
         },
     });
 };
+
+const assignAdmin = () => {
+    const admin = props.availableAdmins.find(a => a.id === Number(selectedAdminId.value));
+    if (!admin) return;
+
+    adminForm.admin_id = admin.id;
+    adminForm.name = admin.name;
+    adminForm.email = admin.email;
+    const url = `/condominiums/${props.condominium.id}/admins`;
+
+    adminForm.post(url, {
+        onSuccess: () => {
+            adminForm.reset();
+            selectedAdminId.value = '';
+            showAdminDialog.value = false;
+        },
+    });
+};
+
+const removeAdmin = (adminId: number) => {
+    if (confirm('¿Estás seguro de que deseas remover a este administrador del condominio?')) {
+        const url = `/condominiums/${props.condominium.id}/admins/${adminId}`;
+        router.delete(url);
+    }
+};
 </script>
 
 <template>
@@ -87,7 +133,6 @@ const submit = () => {
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex h-full flex-1 flex-col gap-8 p-8 max-w-7xl">
-            <!-- Header con Botón Volver -->
             <div class="flex items-center gap-4">
                 <Link :href="condoRoutes.index().url">
                     <Button variant="outline" size="icon" class="rounded-full">
@@ -246,13 +291,14 @@ const submit = () => {
                             size="icon" 
                             class="text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"
                             title="Remover Administrador"
+                            @click="removeAdmin(admin.id)"
                         >
                             <Trash2 class="w-4 h-4" />
                         </Button>
                     </div>
 
                     <!-- Card para Añadir Nuevo -->
-                    <Dialog>
+                    <Dialog v-model:open="showAdminDialog">
                         <DialogTrigger as-child>
                             <div class="flex items-center justify-center p-6 rounded-2xl border-2 border-dashed border-gray-200 hover:border-[#30ae81] hover:bg-[#30ae81]/5 cursor-pointer transition-all group">
                                 <div class="flex flex-col items-center gap-2">
@@ -263,7 +309,40 @@ const submit = () => {
                                 </div>
                             </div>
                         </DialogTrigger>
-                        <!-- Reutilizamos el mismo modal de creación pero con lógica de asignación -->
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Asignar Administrador Existente</DialogTitle>
+                                <DialogDescription>
+                                    Selecciona un administrador de la base de datos para asignarlo a este condominio.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <form @submit.prevent="assignAdmin" class="grid gap-4 py-4">
+                                <div class="grid gap-2">
+                                    <Label for="admin_select">Seleccionar Administrador</Label>
+                                    <select 
+                                        id="admin_select" 
+                                        v-model="selectedAdminId"
+                                        class="flex h-11 w-full items-center justify-between rounded-md border border-gray-400 bg-white px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-[#30ae81]/20 focus:border-[#30ae81] transition-all"
+                                        required
+                                    >
+                                        <option value="" disabled>Selecciona un administrador</option>
+                                        <option v-for="admin in availableAdmins" :key="admin.id" :value="admin.id">
+                                            {{ admin.name }} ({{ admin.email }})
+                                        </option>
+                                    </select>
+                                    <div v-if="availableAdmins.length === 0" class="text-xs text-amber-600 font-medium">
+                                        No hay más administradores disponibles para asignar.
+                                    </div>
+                                    <div v-if="adminForm.errors.email" class="text-xs text-red-500">{{ adminForm.errors.email }}</div>
+                                </div>
+                                <DialogFooter>
+                                    <Button type="button" variant="ghost" @click="showAdminDialog = false">Cancelar</Button>
+                                    <Button type="submit" class="bg-[#30ae81] hover:bg-[#268d6a]" :disabled="adminForm.processing || !selectedAdminId">
+                                        {{ adminForm.processing ? 'Asignando...' : 'Asignar Administrador' }}
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        </DialogContent>
                     </Dialog>
                 </div>
             </div>
