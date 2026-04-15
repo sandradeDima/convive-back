@@ -93,7 +93,7 @@ class ResidentPollController extends Controller
             ], 422);
         }
 
-        // Check if user already voted on this poll
+
         $existingVote = PollVote::where('poll_id', $poll->id)
             ->where('user_id', $user->id)
             ->first();
@@ -104,7 +104,7 @@ class ResidentPollController extends Controller
             ], 422);
         }
 
-        // Verificar que todas las opciones pertenezcan a esta encuesta
+
         $validOptionIds = $poll->options()
             ->whereIn('id', $optionIds)
             ->pluck('id')
@@ -121,7 +121,7 @@ class ResidentPollController extends Controller
             ], 422);
         }
 
-        // Guardar uno o varios votos
+
         foreach ($optionIds as $optionId) {
             PollVote::create([
                 'poll_id' => $poll->id,
@@ -131,7 +131,7 @@ class ResidentPollController extends Controller
             ]);
         }
 
-        // Reload and return updated poll
+
         $poll->load(['options.votes', 'votes']);
 
         return response()->json([
@@ -139,59 +139,7 @@ class ResidentPollController extends Controller
             'data' => $this->formatPoll($poll, $user->id),
         ], 200);
     }
-    /*
-    public function vote(Request $request, $pollId)
-    {
-        $user = $request->user();
-        $profile = $user->profiles()->where('role', 'resident')->first();
 
-        if (!$profile) {
-            return response()->json(['message' => 'No resident profile found'], 403);
-        }
-
-        $poll = Poll::forCondominium($profile->condominium_id)
-            ->active()
-            ->find($pollId);
-
-        if (!$poll) {
-            return response()->json(['message' => 'Poll not found or closed'], 404);
-        }
-
-        $validated = $request->validate([
-            'option_id' => 'required|exists:poll_options,id',
-        ]);
-
-        // Check if user already voted on this poll
-        $existingVote = PollVote::where('poll_id', $poll->id)
-            ->where('user_id', $user->id)
-            ->first();
-
-        if ($existingVote) {
-            return response()->json(['message' => 'Ya has votado en esta encuesta'], 422);
-        }
-
-        // Verify the option belongs to this poll
-        $option = $poll->options()->find($validated['option_id']);
-        if (!$option) {
-            return response()->json(['message' => 'Option not found in this poll'], 422);
-        }
-
-        PollVote::create([
-            'poll_id'        => $poll->id,
-            'poll_option_id' => $validated['option_id'],
-            'user_id'        => $user->id,
-            'unit_id'        => $profile->unit_id,
-        ]);
-
-        // Reload and return updated poll
-        $poll->load(['options.votes', 'votes']);
-
-        return response()->json([
-            'message' => 'Voto registrado correctamente',
-            'data'    => $this->formatPoll($poll, $user->id),
-        ]);
-    }
-*/
     // ── Helpers ─────────────────────────────────────────
 
     private function formatPoll(Poll $poll, int $userId): array
