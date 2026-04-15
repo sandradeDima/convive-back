@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Resident;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\Traits\ResolvesCondominium;
 use App\Models\PaymentReceipt;
+use App\Models\Profile;
 use App\Models\UnitExpense;
 use App\Models\Unit;
 use App\Services\PushNotificationService;
@@ -147,18 +148,28 @@ class ResidentExpenseController extends Controller
                 'payment_receipt_id' => $receipt->id,
             ]);
         }
+  
+      
 
-             try {
-            $pushService = new PushNotificationService();
-            $pushService->sendToUser(
-                $receipt->user_id,
-                '✅ Pago realizado',
-                "{$user->name} del {$unit->name} realizó el pago de  {$receipt->amount} Bs.",
-                ['type' => 'expense'],
-                $condominium->id
-            );
-        } catch (\Exception $e) {}
+        $pushService = new PushNotificationService();
+            foreach (
+                Profile::active()
+                    ->admins()
+                    ->where('condominium_id', $condominium->id)
+                    ->cursor() as $profile
+            ) {
+                try {
+                    $pushService->sendToUser(
+                        $profile->user_id,
+                        '✅ Pago realizado',
+                        "{$user->name} del {$condominium->name} - {$unit->name} realizó el pago de {$receipt->amount} Bs.",
+                        ['type' => 'expense'],
+                        $condominium->id
+                    );
+                } catch (\Exception $e) {}
+            }
 
+         
 
         return response()->json([
             'message' => 'Comprobante enviado exitosamente',
