@@ -162,7 +162,7 @@ class ResidentExpenseController extends Controller
                     $pushService->sendToUser(
                         $profile->user_id,
                         '✅ Pago realizado',
-                        "{$user->name} del {$condominium->name} - {$unit->name} realizó el pago de {$receipt->amount} Bs.",
+                        "{$user->name} del {$condominium->name} - {$unit->name} realizó el pago de Bs. {$receipt->amount}",
                         ['type' => 'expense'],
                         $condominium->id
                     );
