@@ -51,13 +51,23 @@ class CondominiumSeeder extends Seeder
             ]);
         }
         
-        Condominium::create([
-            'name' => 'Edificio Horizonte (Inactivo)',
+     $condo3=   Condominium::create([
+            'name' => 'Edificio Horizonte',
             'address' => 'Avenida Central 789',
             'email' => 'info@horizonte.com',
             'phone' => '+582125550000',
             'plan_type' => PlanType::PRO,
-            'is_active' => false,
+            'is_active' => true,
         ]);
+
+           // Crear Unidades para Los Olivos
+        for ($i = 1; $i <= 3; $i++) {
+            \App\Models\Unit::create([
+                'condominium_id' => $condo3->id,
+                'name' => "Apartamento 20$i",
+                'floor' => '1',
+                'type' => \App\Enums\UnitType::APARTMENT,
+            ]);
+        }
     }
 }

@@ -36,15 +36,15 @@ class UnitController
         }
 
         $perPage = (int) $request->input('per_page', 15);
-        $search  = $request->input('search', '');
-        $page    = (int) $request->input('page', 1);
+        $search = $request->input('search', '');
+        $page = (int) $request->input('page', 1);
 
         $query = Unit::where('condominium_id', $condominiumId)
             ->with([
                 'profiles' => function ($q) {
                     $q->where('role', ProfileRole::RESIDENT)
-                      ->whereIn('occupant_type', ['owner', 'tenant', 'family'])
-                      ->orderByRaw("FIELD(occupant_type, 'owner', 'tenant', 'family')");
+                        ->whereIn('occupant_type', ['owner', 'tenant', 'family'])
+                        ->orderByRaw("FIELD(occupant_type, 'owner', 'tenant', 'family')");
                 },
                 'profiles.user',
             ])
@@ -54,10 +54,10 @@ class UnitController
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhereHas('profiles.user', function ($q2) use ($search) {
-                      $q2->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%");
-                  });
+                    ->orWhereHas('profiles.user', function ($q2) use ($search) {
+                        $q2->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -66,20 +66,20 @@ class UnitController
         $items = collect($paginated->items())->map(function ($unit) {
             $mainProfile = $unit->profiles->first();
             $unit->main_resident = $mainProfile ? [
-                'id'         => $mainProfile->user->id,
-                'name'       => $mainProfile->user->name,
-                'email'      => $mainProfile->user->email,
-                'phone'      => $mainProfile->phone ?? null,
+                'id' => $mainProfile->user->id,
+                'name' => $mainProfile->user->name,
+                'email' => $mainProfile->user->email,
+                'phone' => $mainProfile->phone ?? null,
                 'is_primary' => true,
                 'owner_type' => $mainProfile->occupant_type,
             ] : null;
 
             $unit->residents = $unit->profiles->map(function ($profile) {
                 return [
-                    'id'         => $profile->id,
-                    'name'       => $profile->user->name,
-                    'email'      => $profile->user->email,
-                    'phone'      => $profile->phone ?? null,
+                    'id' => $profile->id,
+                    'name' => $profile->user->name,
+                    'email' => $profile->user->email,
+                    'phone' => $profile->phone ?? null,
                     'is_primary' => $profile->occupant_type === 'owner',
                     'owner_type' => $profile->occupant_type,
                 ];
@@ -91,12 +91,12 @@ class UnitController
 
         return response()->json([
             'message' => 'Units retrieved successfully',
-            'data'    => $items,
-            'meta'    => [
+            'data' => $items,
+            'meta' => [
                 'current_page' => $paginated->currentPage(),
-                'last_page'    => $paginated->lastPage(),
-                'per_page'     => $paginated->perPage(),
-                'total'        => $paginated->total(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
             ],
         ]);
     }
@@ -110,7 +110,7 @@ class UnitController
     public function show(Request $request, $id)
     {
         $user = $request->user();
-        
+
         $unit = Unit::with([
             'condominium',
             'profiles.user',
@@ -266,6 +266,7 @@ class UnitController
      */
     public function addResident(Request $request, $unitId)
     {
+
         $unit = Unit::with('condominium')->find($unitId);
 
         if (!$unit) {
@@ -281,6 +282,7 @@ class UnitController
                 'message' => 'Unauthorized'
             ], 403);
         }
+
 
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
