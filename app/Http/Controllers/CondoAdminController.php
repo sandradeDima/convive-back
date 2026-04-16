@@ -24,36 +24,48 @@ class CondoAdminController extends Controller
     /**
      * Display a listing of administrators.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        // Get all users who are managers (is_manager = true)
-        // Also include users with admin profiles for backward compatibility
-        $admins = User::where(function($query) {
-            $query->where('is_manager', true)
-                  ->orWhereHas('profiles', function ($q) {
-                      $q->where('role', ProfileRole::ADMIN);
-                  });
-        })
-        ->with(['profiles' => function ($query) {
-            $query->where('role', ProfileRole::ADMIN);
-        }, 'profiles.condominium'])
-        ->latest()
-        ->get()
-        ->map(function ($user) {
-            return [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'condominiums' => $user->profiles->map(fn($p) => [
-                    'id' => $p->condominium->id,
-                    'name' => $p->condominium->name,
-                ])->values(),
-                'created_at' => $user->created_at,
-            ];
-        });
+        $search = $request->input('search');
+
+        $admins = User::query()
+            ->where(function ($query) {
+                $query->where('is_manager', true)
+                    ->orWhereHas('profiles', function ($q) {
+                        $q->where('role', ProfileRole::ADMIN);
+                    });
+            })
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->with([
+                'profiles' => function ($query) {
+                    $query->where('role', ProfileRole::ADMIN);
+                },
+                'profiles.condominium'
+            ])
+            ->latest()
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'condominiums' => $user->profiles->map(fn($p) => [
+                        'id' => $p->condominium->id ?? null,
+                        'name' => $p->condominium->name ?? 'N/A',
+                    ])->filter(fn($c) => $c['id'] !== null)->values(),
+                    'created_at' => $user->created_at,
+                ];
+            });
 
         return Inertia::render('condo-admins/Index', [
             'admins' => $admins,
+            'filters' => $request->only(['search']),
             'condominiums' => Condominium::active()->get(['id', 'name']),
         ]);
     }
@@ -128,7 +140,7 @@ class CondoAdminController extends Controller
         // For security, we only delete profiles with role admin. 
         // If the user has no other profiles, they still exist in users table but without access.
         $condoAdmin->profiles()->where('role', ProfileRole::ADMIN)->delete();
-        
+
         return redirect()->back()->with('success', 'Accesos de administrador removidos.');
     }
 

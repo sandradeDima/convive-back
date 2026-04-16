@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, useForm, Link } from '@inertiajs/vue3';
+import { ref, computed,watch } from 'vue';
+import { Head, useForm, Link ,router} from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+
+
 import {
     Dialog,
     DialogContent,
@@ -52,8 +54,19 @@ interface Condominium {
 }
 
 const props = defineProps<{
-    condominiums: Condominium[];
+    condominiums: any; // Cambiamos a any o interface de Paginación
+    filters: { search: string };
 }>();
+
+const searchQuery = ref(props.filters.search || '');
+
+// En lugar de computed, usamos watch para buscar en el servidor
+watch(searchQuery, (value) => {
+    router.get(condoRoutes.index().url, { search: value }, {
+        preserveState: true,
+        replace: true
+    });
+});
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -65,6 +78,17 @@ const breadcrumbs: BreadcrumbItem[] = [
 const isCreateModalOpen = ref(false);
 const isViewModalOpen = ref(false);
 const selectedCondo = ref<Condominium | null>(null);
+
+// const searchQuery = ref('');
+
+// const filteredCondominiums = computed(() => {
+//     if (!searchQuery.value) return props.condominiums;
+//     const query = searchQuery.value.toLowerCase();
+//     return props.condominiums.filter(condo => 
+//         condo.name.toLowerCase().includes(query) || 
+//         (condo.address && condo.address.toLowerCase().includes(query))
+//     );
+// });
 
 const openViewModal = (condo: Condominium) => {
     selectedCondo.value = condo;
@@ -203,7 +227,7 @@ const submit = () => {
                 <div class="p-4 border-b border-gray-100 flex items-center gap-4">
                     <div class="relative flex-1 max-w-sm">
                         <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <Input placeholder="Buscar por nombre o dirección..." class="pl-10" />
+                        <Input v-model="searchQuery" placeholder="Buscar por nombre o dirección..." class="pl-10" />
                     </div>
                 </div>
                 <div class="p-4">
@@ -219,7 +243,7 @@ const submit = () => {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow v-for="condo in condominiums" :key="condo.id">
+                        <TableRow v-for="condo in condominiums.data" :key="condo.id">
                             <TableCell>
                                     <Link :href="condoRoutes.show(condo.id).url" class="flex items-center gap-3 group/name">
                                         <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0 overflow-hidden group-hover/name:ring-2 group-hover/name:ring-[#30ae81]/30 transition-all">
@@ -239,7 +263,7 @@ const submit = () => {
                                 {{ condo.phone }}
                             </TableCell>
                             <TableCell>
-                                <Badge :variant="condo.plan_type === 'pro' ? 'default' : 'secondary'" class="capitalize font-bold border-gray-400">
+                                <Badge :variant="condo.plan_type === 'pro' ? 'default' : 'secondary'" class="capitalize text-dark font-bold border-gray-400">
                                     {{ condo.plan_type }}
                                 </Badge>
                             </TableCell>
@@ -273,7 +297,7 @@ const submit = () => {
                             </TableCell>
                         </TableRow>
 
-                        <TableRow v-if="condominiums.length === 0">
+                        <TableRow v-if="condominiums.data.length === 0">
                             <TableCell colspan="5" class="h-64 text-center">
                                 <div class="flex flex-col items-center justify-center text-gray-500">
                                     <Building2 class="w-12 h-12 text-gray-200 mb-4" />
@@ -282,8 +306,66 @@ const submit = () => {
                                 </div>
                             </TableCell>
                         </TableRow>
+
+                        
+
                     </TableBody>
+                    <!-- <TableFooter>
+                        <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/50">
+                            <p class="text-sm text-gray-600 font-medium">
+                                Mostrando {{ condominiums.from || 0 }} - {{ condominiums.to || 0 }} de {{ condominiums.total }} registros
+                            </p>
+                            <div class="flex gap-1">
+                                <template v-for="(link, k) in condominiums.links" :key="k">
+                                    <Link
+                                        v-if="link.url"
+                                        :href="link.url"
+                                        v-html="link.label"
+                                        class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-all"
+                                        :class="{
+                                            'bg-[#30ae81] text-white border-[#30ae81] shadow-sm': link.active,
+                                            'bg-white text-gray-700 border-gray-300 hover:bg-gray-50': !link.active
+                                        }"
+                                    />
+                                    <span 
+                                        v-else 
+                                        v-html="link.label" 
+                                        class="px-3 py-1.5 text-xs font-bold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed"
+                                    ></span>
+                                </template>
+                            </div>
+                        </div>
+
+                    </TableFooter> -->
                 </Table>
+                    <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/50">
+                        <p class="text-sm text-gray-600 font-medium">
+                            Mostrando <span class="font-bold text-gray-900">{{ condominiums.from || 0 }}</span> - 
+                            <span class="font-bold text-gray-900">{{ condominiums.to || 0 }}</span> de 
+                            <span class="font-bold text-gray-900">{{ condominiums.total }}</span> registros
+                        </p>
+                        
+                        <nav class="flex gap-1" aria-label="Paginación">
+                            <template v-for="(link, k) in condominiums.links" :key="k">
+                                <Link
+                                    v-if="link.url"
+                                    :href="link.url"
+                                    v-html="link.label"
+                                    class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-all min-w-[32px] text-center"
+                                    :class="{
+                                        'bg-[#30ae81] text-white border-[#30ae81] shadow-sm': link.active,
+                                        'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400': !link.active
+                                    }"
+                                />
+                                <span 
+                                    v-else 
+                                    v-html="link.label" 
+                                    class="px-3 py-1.5 text-xs font-bold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed min-w-[32px] text-center"
+                                ></span>
+                            </template>
+                        </nav>
+                    </div>
+
             </div>
             </div>
 

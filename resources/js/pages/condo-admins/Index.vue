@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, useForm, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import condoAdminRoutes from '@/routes/condo-admins';
 import axios from 'axios';
 import Swal from 'sweetalert2';
+
 import {
     Dialog,
     DialogContent,
@@ -43,8 +44,9 @@ interface AdminUser {
 }
 
 const props = defineProps<{
-    admins: AdminUser[];
-    condominiums: Condominium[];
+    admins: any; // Ahora es un objeto de paginación de Laravel
+    filters: { search: string };
+    condominiums: Array<any>;
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -57,6 +59,17 @@ const breadcrumbs: BreadcrumbItem[] = [
 const isCreateModalOpen = ref(false);
 const isEditModalOpen = ref(false);
 const selectedAdminId = ref<number | null>(null);
+
+const searchQuery = ref(props.filters.search || '');
+
+// Observador para búsqueda en tiempo real (lado del servidor)
+watch(searchQuery, (value) => {
+    router.get(condoAdminRoutes.index().url, { search: value }, {
+        preserveState: true,
+        replace: true
+    });
+});
+
 
 const form = useForm({
     name: '',
@@ -87,7 +100,7 @@ const submit = async () => {
 
     // CASE A: No condominiums selected -> Save directly without invitation
     if (!hasCondominiums) {
-        form.post(condoAdminRoutes.store().url, {
+        form.post(condoAdminrs.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -121,7 +134,7 @@ const submit = async () => {
         }
 
         // Proceed with form submission
-        form.post(condoAdminRoutes.store().url, {
+        form.post(condoAdminrs.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -130,7 +143,7 @@ const submit = async () => {
     } catch (error) {
         console.error('Error checking admin status:', error);
         // If check fails, proceed anyway
-        form.post(condoAdminRoutes.store().url, {
+        form.post(condoAdminrs.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -156,7 +169,7 @@ const updateAdmin = async () => {
 
     // CASE A: No condominiums selected -> Save directly without invitation
     if (!hasCondominiums) {
-        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -190,7 +203,7 @@ const updateAdmin = async () => {
         }
 
         // Proceed with form submission
-        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -199,7 +212,7 @@ const updateAdmin = async () => {
     } catch (error) {
         console.error('Error checking admin status:', error);
         // If check fails, proceed anyway
-        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -210,7 +223,7 @@ const updateAdmin = async () => {
 
 const deleteAdmin = (id: number) => {
     if (confirm('¿Estás seguro de remover los accesos de este administrador?')) {
-        router.delete(condoAdminRoutes.destroy(id).url);
+        rr.delete(condoAdminrs.destroy(id).url);
     }
 };
 </script>
@@ -342,7 +355,7 @@ const deleteAdmin = (id: number) => {
                 <div class="p-4 border-b border-gray-100 flex items-center gap-4">
                     <div class="relative flex-1 max-w-sm">
                         <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <Input placeholder="Buscar por nombre o email..." class="pl-10 border-gray-400" />
+                        <Input v-model="searchQuery" placeholder="Buscar por nombre o email..." class="pl-10 border-gray-400" />
                     </div>
                 </div>
                 <div class="p-4">
@@ -357,7 +370,7 @@ const deleteAdmin = (id: number) => {
                         </TableHeader>
                         <TableBody>
                             <TableRow 
-                                v-for="(admin, index) in admins" 
+                                v-for="(admin, index) in admins.data" 
                                 :key="admin.id"
                                 :class="index % 2 === 0 ? 'bg-white' : 'bg-[#cbcbcb]'"
                             >
@@ -413,7 +426,7 @@ const deleteAdmin = (id: number) => {
                                 </TableCell>
                             </TableRow>
 
-                            <TableRow v-if="admins.length === 0">
+                            <TableRow v-if="admins.data.length === 0">
                                 <TableCell colspan="4" class="h-64 text-center">
                                     <div class="flex flex-col items-center justify-center text-gray-500">
                                         <User class="w-12 h-12 text-gray-200 mb-4" />
@@ -424,6 +437,35 @@ const deleteAdmin = (id: number) => {
                             </TableRow>
                         </TableBody>
                     </Table>
+
+                    <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/50 rounded-b-xl">
+                        <p class="text-sm text-gray-600 font-medium">
+                            Mostrando <span class="font-bold text-gray-900">{{ admins.from || 0 }}</span> - 
+                            <span class="font-bold text-gray-900">{{ admins.to || 0 }}</span> de 
+                            <span class="font-bold text-gray-900">{{ admins.total }}</span> administradores
+                        </p>
+                        
+                        <nav class="flex gap-1">
+                            <template v-for="(link, k) in admins.links" :key="k">
+                                <Link
+                                    v-if="link.url"
+                                    :href="link.url"
+                                    v-html="link.label"
+                                    class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-all min-w-[32px] text-center"
+                                    :class="{
+                                        'bg-[#30ae81] text-white border-[#30ae81] shadow-sm': link.active,
+                                        'bg-white text-gray-700 border-gray-300 hover:bg-gray-50': !link.active
+                                    }"
+                                />
+                                <span 
+                                    v-else 
+                                    v-html="link.label" 
+                                    class="px-3 py-1.5 text-xs font-bold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed min-w-[32px] text-center"
+                                ></span>
+                            </template>
+                        </nav>
+                    </div>
+
                 </div>
             </div>
         </div>

@@ -26,9 +26,15 @@ class CondominiumController extends Controller
      */
     public function index(\Illuminate\Http\Request $request): Response
     {
-        $query = Condominium::query();
+        $search = $request->input('search');
 
-        // If NOT a Platform Admin, filter by assigned condominiums only
+        $query = Condominium::query()
+            // Filtro de búsqueda global
+            ->when($search, function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('address', 'like', "%{$search}%");
+            });
+
         if (!$request->user()->isPlatformAdmin()) {
             $query->whereHas('profiles', function ($q) use ($request) {
                 $q->where('user_id', $request->user()->id)
@@ -36,25 +42,20 @@ class CondominiumController extends Controller
             });
         }
 
-        // Load relationships and prepare data
-        $condominiums = $query->with([
-            'profiles' => function ($query) {
-                $query->where('role', \App\Enums\ProfileRole::ADMIN);
-            },
-            'profiles.user'
-        ])->latest()->get()->map(function ($condo) {
-            return array_merge($condo->toArray(), [
-                'logo_url' => $condo->logo_url,
-                'admins' => $condo->profiles
-                    ->where('role', \App\Enums\ProfileRole::ADMIN)
-                    ->map(fn($p) => $p->user)
-                    ->filter()
-                    ->values()
-            ]);
-        });
+        $condominiums = $query->with(['profiles.user'])
+            ->latest()
+            ->paginate(10)
+            ->withQueryString()
+            ->through(function ($condo) {
+                return array_merge($condo->toArray(), [
+                    'logo_url' => $condo->logo_url,
+                    'admins' => $condo->profiles->map(fn($p) => $p->user)->filter()->values()
+                ]);
+            });
 
         return Inertia::render('condominiums/Index', [
             'condominiums' => $condominiums,
+            'filters' => $request->only(['search']), // Devolvemos el filtro actual
         ]);
     }
 

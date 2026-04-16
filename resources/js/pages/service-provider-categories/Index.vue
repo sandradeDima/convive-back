@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Head, useForm, router } from '@inertiajs/vue3';
+import { Head, useForm, router,Link } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Tags, Plus, Pencil, Trash2, Wrench } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,9 +37,23 @@ interface Category {
     icon: string;
     providers_count: number;
 }
+interface PaginationLinks {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+interface CategoriesResponse {
+    data: Category[];
+    links: PaginationLinks[];
+    from: number;
+    to: number;
+    total: number;
+}
+
 
 const props = defineProps<{
-    categories: Category[];
+    categories: CategoriesResponse; // Cambiado de array a objeto de respuesta
+    filters: { search: string };
 }>();
 
 // ── Form state ──────────────────────────────────────
@@ -50,6 +64,16 @@ const form = useForm({
     name: '',
     icon: 'build',
 });
+
+const searchQuery = ref(props.filters.search || '');
+
+// Watcher para buscar en tiempo real
+watch(searchQuery, (value) => {
+    router.get(spCategoryRoutes.index().url, { search: value }, {
+        preserveState: true,
+        replace: true
+    });
+})
 
 const availableIcons = [
     { value: 'electrical_services', label: 'Electricidad' },
@@ -112,15 +136,22 @@ function deleteCategory(category: Category) {
         <div class="flex h-full flex-1 flex-col gap-8 p-8 max-w-5xl w-full">
 
             <!-- Header -->
-            <div class="flex items-center justify-between">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 class="text-2xl font-black text-gray-900 tracking-tight">Categorías de Proveedores</h1>
                     <p class="text-gray-500 font-medium text-sm">Gestiona las categorías disponibles para todos los condominios</p>
                 </div>
-                <Button @click="openCreate" class="bg-[#30ae81] hover:bg-[#279a72] text-white font-bold gap-2">
-                    <Plus class="w-4 h-4" />
-                    Nueva Categoría
-                </Button>
+               <div class="flex items-center gap-3">
+                    <Input 
+                        v-model="searchQuery"
+                        placeholder="Buscar categoría..." 
+                        class="max-w-xs bg-white border-gray-200"
+                    />
+                    <Button @click="openCreate" class="bg-[#30ae81] hover:bg-[#279a72] text-white font-bold gap-2 shrink-0">
+                        <Plus class="w-4 h-4" />
+                        Nueva Categoría
+                    </Button>
+                </div>
             </div>
 
             <!-- Table -->
@@ -136,7 +167,7 @@ function deleteCategory(category: Category) {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        <TableRow v-for="category in categories" :key="category.id" class="border-gray-50 hover:bg-gray-50">
+                        <TableRow v-for="category in categories.data" :key="category.id" class="border-gray-50 hover:bg-gray-50">
                             <TableCell class="px-6 py-4">
                                 <div class="w-9 h-9 rounded-xl bg-[#30ae81]/10 text-[#30ae81] flex items-center justify-center border border-[#30ae81]/20">
                                     <Wrench class="w-4 h-4" />
@@ -167,13 +198,42 @@ function deleteCategory(category: Category) {
                                 </div>
                             </TableCell>
                         </TableRow>
-                        <TableRow v-if="categories.length === 0">
+                        <TableRow v-if="categories.data.length === 0">
                             <TableCell colspan="4" class="h-40 text-center text-gray-400 italic font-medium">
                                 No hay categorías registradas. Crea la primera.
                             </TableCell>
                         </TableRow>
                     </TableBody>
                 </Table>
+
+                
+                <div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between bg-gray-50/50">
+                        <p class="text-sm text-gray-600 font-medium">
+                            Mostrando <span class="font-bold text-gray-900">{{ categories.from || 0 }}</span> - 
+                            <span class="font-bold text-gray-900">{{ categories.to || 0 }}</span> de 
+                            <span class="font-bold text-gray-900">{{ categories.total }}</span> registros
+                        </p>
+                        
+                        <nav class="flex gap-1" aria-label="Paginación">
+                            <template v-for="(link, k) in categories.links" :key="k">
+                                <Link
+                                    v-if="link.url"
+                                    :href="link.url"
+                                    v-html="link.label"
+                                    class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-all min-w-[32px] text-center"
+                                    :class="{
+                                        'bg-[#30ae81] text-white border-[#30ae81] shadow-sm': link.active,
+                                        'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400': !link.active
+                                    }"
+                                />
+                                <span 
+                                    v-else 
+                                    v-html="link.label" 
+                                    class="px-3 py-1.5 text-xs font-bold text-gray-400 bg-gray-50 border border-gray-200 rounded-lg cursor-not-allowed min-w-[32px] text-center"
+                                ></span>
+                            </template>
+                        </nav>
+                </div>
             </div>
 
         </div>

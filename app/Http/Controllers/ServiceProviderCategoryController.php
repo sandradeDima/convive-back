@@ -8,14 +8,21 @@ use Inertia\Inertia;
 
 class ServiceProviderCategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $search = $request->input('search');
+
         $categories = ServiceProviderCategory::withCount('providers')
+            ->when($search, function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%");
+            })
             ->orderBy('name')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('service-provider-categories/Index', [
             'categories' => $categories,
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -24,6 +31,11 @@ class ServiceProviderCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', 'unique:service_provider_categories,name'],
             'icon' => ['nullable', 'string', 'max:100'],
+        ], [
+            'name.required' => 'El nombre de la categoría es obligatorio.',
+            'name.unique' => 'Esta categoría ya existe.',
+            'name.max' => 'El nombre no puede tener más de 255 caracteres.',
+            'icon.max' => 'El icono es demasiado largo.',
         ]);
 
         ServiceProviderCategory::create([
