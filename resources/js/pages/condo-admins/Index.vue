@@ -100,7 +100,7 @@ const submit = async () => {
 
     // CASE A: No condominiums selected -> Save directly without invitation
     if (!hasCondominiums) {
-        form.post(condoAdminrs.store().url, {
+        form.post(condoAdminRoutes.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -134,7 +134,7 @@ const submit = async () => {
         }
 
         // Proceed with form submission
-        form.post(condoAdminrs.store().url, {
+        form.post(condoAdminRoutes.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -143,7 +143,7 @@ const submit = async () => {
     } catch (error) {
         console.error('Error checking admin status:', error);
         // If check fails, proceed anyway
-        form.post(condoAdminrs.store().url, {
+        form.post(condoAdminRoutes.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -169,7 +169,7 @@ const updateAdmin = async () => {
 
     // CASE A: No condominiums selected -> Save directly without invitation
     if (!hasCondominiums) {
-        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -203,7 +203,7 @@ const updateAdmin = async () => {
         }
 
         // Proceed with form submission
-        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -212,7 +212,7 @@ const updateAdmin = async () => {
     } catch (error) {
         console.error('Error checking admin status:', error);
         // If check fails, proceed anyway
-        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -223,9 +223,10 @@ const updateAdmin = async () => {
 
 const deleteAdmin = (id: number) => {
     if (confirm('¿Estás seguro de remover los accesos de este administrador?')) {
-        rr.delete(condoAdminrs.destroy(id).url);
+        router.delete(condoAdminRoutes.destroy(id).url);
     }
 };
+
 </script>
 
 <template>
