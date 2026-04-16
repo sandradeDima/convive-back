@@ -143,9 +143,9 @@ const props = defineProps<{
                         <Table>
                             <TableHeader>
                                 <TableRow class="bg-gray-50/50 border-gray-100 hover:bg-gray-50/50">
-                                    <TableHead class="font-black text-gray-400 text-xs h-10 w-[50%] px-6">CONDOMINIO</TableHead>
-                                    <TableHead class="font-black text-gray-400 text-xs h-10">PLAN</TableHead>
-                                    <TableHead class="font-black text-gray-400 text-xs h-10 text-right px-6">FECHA REGISTRO</TableHead>
+                                    <TableHead class="font-black text-white text-xs h-10 w-[50%] px-6">CONDOMINIO</TableHead>
+                                    <TableHead class="font-black text-white text-xs h-10">PLAN</TableHead>
+                                    <TableHead class="font-black text-white text-xs h-10 text-right px-6">FECHA REGISTRO</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
