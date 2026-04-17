@@ -16,12 +16,12 @@ class EnsureUserIsPlatformAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->isPlatformAdmin()) {
+        if (!$request->user() || !$request->user()->isPlatformAdmin()) {
             // Better UX: Logout and redirect to login with error message
             Auth::logout();
-            
+
             return redirect()->route('login')->withErrors([
-                'email' => 'Acceso denegado. Solo para personal de Condolink.',
+                'email' => 'Acceso denegado. Solo para personal de Convive.',
             ]);
         }
 

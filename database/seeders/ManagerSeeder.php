@@ -23,7 +23,7 @@ class ManagerSeeder extends Seeder
         if ($condo1) {
             // Manager 1: Assigned to Torres del Sol
             $assignmentService->assign(
-                'gestor1@condolink.com',
+                'gestor1@convive.com',
                 $condo1->id,
                 'Juan Pérez'
             );
@@ -35,7 +35,7 @@ class ManagerSeeder extends Seeder
         if ($condo2) {
             // Manager 2: Assigned to Los Olivos
             $assignmentService->assign(
-                'gestor2@condolink.com',
+                'gestor2@convive.com',
                 $condo2->id,
                 'María González'
             );
@@ -44,7 +44,7 @@ class ManagerSeeder extends Seeder
         // Create a manager without assignments (pending)
         User::create([
             'name' => 'Carlos Rodríguez',
-            'email' => 'gestor3@condolink.com',
+            'email' => 'gestor3@convive.com',
             'password' => Hash::make('temp123'),
             'must_change_password' => true,
             'is_manager' => true,
