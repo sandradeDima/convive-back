@@ -121,7 +121,7 @@ class CondominiumController extends Controller
             ->where('role', \App\Enums\ProfileRole::ADMIN)
             ->pluck('user_id');
 
-        $availableAdmins = \App\Models\User::where('is_manager', true)
+        $availableAdmins = \App\Models\User::isManagerOrPlatformAdmin()
             ->whereNotIn('id', $alreadyAssignedUserIds)
             ->get(['id', 'name', 'email']);
 

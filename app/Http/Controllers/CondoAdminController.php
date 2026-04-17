@@ -29,6 +29,11 @@ class CondoAdminController extends Controller
         $search = $request->input('search');
 
         $admins = User::query()
+            ->withCount([
+                'profiles' => function ($query) {
+                    $query->where('role', ProfileRole::ADMIN);
+                }
+            ])
             ->where(function ($query) {
                 $query->where('is_manager', true)
                     ->orWhereHas('profiles', function ($q) {
@@ -47,6 +52,7 @@ class CondoAdminController extends Controller
                 },
                 'profiles.condominium'
             ])
+            ->orderByDesc('profiles_count')
             ->latest()
             ->paginate(10)
             ->withQueryString()
@@ -55,6 +61,8 @@ class CondoAdminController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
+                    'is_manager' => $user->is_manager,
+                    'is_platform_admin' => $user->is_platform_admin,
                     'condominiums' => $user->profiles->map(fn($p) => [
                         'id' => $p->condominium->id ?? null,
                         'name' => $p->condominium->name ?? 'N/A',

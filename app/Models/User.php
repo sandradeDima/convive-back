@@ -125,4 +125,16 @@ class User extends Authenticatable
     {
         return $this->is_platform_admin;
     }
+
+    public function scopeIsManagerOrPlatformAdmin($query)
+    {
+        return $query->where('is_manager', true)->orWhere('is_platform_admin', true);
+    }
+
+    public function hasAccessToManager(array $condominiumIds): bool
+    {
+        return $this->profiles()
+            ->whereIn('condominium_id', $condominiumIds)
+            ->exists();
+    }
 }
