@@ -52,6 +52,9 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/units/{unit}/pets', [App\Http\Controllers\Api\UnitController::class, 'addPet']);
     Route::post('/units/{unit}/vehicles', [App\Http\Controllers\Api\UnitController::class, 'addVehicle']);
 
+    Route::delete('/units-resident/{unit}/residents/{resident}', [App\Http\Controllers\Api\UnitController::class, 'removeResident']);
+
+
     Route::post('/admin/invite', [App\Http\Controllers\Api\Admin\InviteController::class, 'store']);
 
     // ── Admin Routes ───────────────────────────────────
