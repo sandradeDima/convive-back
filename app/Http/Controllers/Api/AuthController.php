@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use App\Models\Condominium;
 
 class AuthController extends Controller
 {
@@ -33,6 +34,12 @@ class AuthController extends Controller
                 ], 401);
             }
 
+            $condominiumIds = Condominium::active()->pluck('id')->toArray();
+
+            if (!$user->hasAccessToManager($condominiumIds)) {
+                return response()->json(['message' => 'No tienes permisos en este condominio'], 403);
+            }
+
             // Check for password change requirement
             if ($user->must_change_password) {
                 Log::info('Login blocked: password change required', ['user_id' => $user->id, 'email' => $user->email]);
@@ -50,12 +57,12 @@ class AuthController extends Controller
                 Log::info('Login successful: platform admin', ['user_id' => $user->id, 'email' => $user->email]);
                 $allCondos = \App\Models\Condominium::active()->get();
                 $syntheticProfiles = $allCondos->map(fn($condo) => [
-                    'id'               => 0,
-                    'user_id'          => $user->id,
-                    'condominium_id'   => $condo->id,
-                    'role'             => 'admin',
-                    'status'           => 'active',
-                    'condominium'      => $condo,
+                    'id' => 0,
+                    'user_id' => $user->id,
+                    'condominium_id' => $condo->id,
+                    'role' => 'admin',
+                    'status' => 'active',
+                    'condominium' => $condo,
                 ]);
                 $userData = $user->toArray();
                 $userData['profiles'] = $syntheticProfiles->toArray();

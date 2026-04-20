@@ -19,7 +19,7 @@ class CondoAdminSeeder extends Seeder
     {
         // 1. Super Admin Fijo
         $superAdmin = User::updateOrCreate(
-            ['email' => 'admin@condolink.com'],
+            ['email' => 'admin@convive.com'],
             [
                 'name' => 'Super Administrador',
                 'password' => Hash::make('password'),
@@ -43,7 +43,7 @@ class CondoAdminSeeder extends Seeder
 
         // 2. Administradores Aleatorios (5)
         $names = ['Carlos Pérez', 'María Rodríguez', 'Juan García', 'Ana Martínez', 'Pedro Sánchez'];
-        
+
         foreach ($names as $index => $name) {
             $user = User::create([
                 'name' => $name,

@@ -100,7 +100,7 @@ const submit = async () => {
 
     // CASE A: No condominiums selected -> Save directly without invitation
     if (!hasCondominiums) {
-        form.post(condoAdminrs.store().url, {
+        form.post(condoAdminRoutes.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -134,7 +134,7 @@ const submit = async () => {
         }
 
         // Proceed with form submission
-        form.post(condoAdminrs.store().url, {
+        form.post(condoAdminRoutes.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -143,7 +143,7 @@ const submit = async () => {
     } catch (error) {
         console.error('Error checking admin status:', error);
         // If check fails, proceed anyway
-        form.post(condoAdminrs.store().url, {
+        form.post(condoAdminRoutes.store().url, {
             onSuccess: () => {
                 isCreateModalOpen.value = false;
                 form.reset();
@@ -169,7 +169,7 @@ const updateAdmin = async () => {
 
     // CASE A: No condominiums selected -> Save directly without invitation
     if (!hasCondominiums) {
-        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -203,7 +203,7 @@ const updateAdmin = async () => {
         }
 
         // Proceed with form submission
-        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -212,7 +212,7 @@ const updateAdmin = async () => {
     } catch (error) {
         console.error('Error checking admin status:', error);
         // If check fails, proceed anyway
-        editForm.put(condoAdminrs.update(selectedAdminId.value).url, {
+        editForm.put(condoAdminRoutes.update(selectedAdminId.value).url, {
             onSuccess: () => {
                 isEditModalOpen.value = false;
                 editForm.reset();
@@ -223,9 +223,14 @@ const updateAdmin = async () => {
 
 const deleteAdmin = (id: number) => {
     if (confirm('¿Estás seguro de remover los accesos de este administrador?')) {
-        rr.delete(condoAdminrs.destroy(id).url);
+        router.delete(condoAdminRoutes.destroy(id).url);
     }
 };
+
+const validaeIsAdmin = (email: string) => {
+    return props.admins.data.find((admin: AdminUser) => admin.email === email)?.is_platform_admin;
+};
+
 </script>
 
 <template>
@@ -315,7 +320,7 @@ const deleteAdmin = (id: number) => {
                             </div>
                             <div class="grid gap-2">
                                 <Label for="edit-email" class="font-bold text-gray-700">Correo Electrónico</Label>
-                                <Input id="edit-email" type="email" v-model="editForm.email" placeholder="admin@ejemplo.com" required class="border-gray-400" />
+                                <Input id="edit-email" type="email" v-model="editForm.email" placeholder="admin@ejemplo.com" required class="border-gray-400" :disabled="validaeIsAdmin(editForm.email)" />
                                 <div v-if="editForm.errors.email" class="text-xs text-red-500 font-medium">{{ editForm.errors.email }}</div>
                             </div>
                             
@@ -414,7 +419,7 @@ const deleteAdmin = (id: number) => {
                                             <Pencil class="w-4 h-4" />
                                             <span class="text-xs">Editar</span>
                                         </Button>
-                                        <Button 
+                                        <Button  v-if="!admin.is_platform_admin"
                                             variant="ghost" 
                                             size="sm" 
                                             class="h-8 w-8 p-0 text-red-500 hover:bg-red-50 hover:text-red-700 rounded-lg cursor-pointer transition-all"

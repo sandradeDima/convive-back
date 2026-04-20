@@ -109,7 +109,7 @@ const assignAdmin = () => {
     adminForm.admin_id = admin.id;
     adminForm.name = admin.name;
     adminForm.email = admin.email;
-    const url = `/condominiums/${props.condominium.id}/admins`;
+    const url = `/condominiums/${props.condominium.id}/admins-assign`;
 
     adminForm.post(url, {
         onSuccess: () => {
@@ -122,7 +122,7 @@ const assignAdmin = () => {
 
 const removeAdmin = (adminId: number) => {
     if (confirm('¿Estás seguro de que deseas remover a este administrador del condominio?')) {
-        const url = `/condominiums/${props.condominium.id}/admins/${adminId}`;
+        const url = `/condominiums/${props.condominium.id}/admins-remove/${adminId}`;
         router.delete(url);
     }
 };

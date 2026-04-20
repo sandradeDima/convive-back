@@ -86,7 +86,7 @@ class PaymentReceiptController extends Controller
         UnitExpense::where('payment_receipt_id', $receipt->id)
             ->where('status', 'en_revision')
             ->update([
-                'status'  => 'pagado',
+                'status' => 'pagado',
                 'paid_at' => now(),
             ]);
 
@@ -110,7 +110,8 @@ class PaymentReceiptController extends Controller
                 ['type' => 'expense'],
                 $condoId
             );
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+        }
 
         return response()->json([
             'message' => 'Comprobante aprobado y registrado como ingreso',
@@ -138,7 +139,7 @@ class PaymentReceiptController extends Controller
         UnitExpense::where('payment_receipt_id', $receipt->id)
             ->where('status', 'en_revision')
             ->update([
-                'status'             => 'pendiente',
+                'status' => 'pendiente',
                 'payment_receipt_id' => null,
             ]);
 
@@ -149,11 +150,12 @@ class PaymentReceiptController extends Controller
             $pushService->sendToUser(
                 $receipt->user_id,
                 '❌ Pago rechazado',
-                "Tu comprobante de \${$receipt->amount} fue rechazado{$reason}",
+                "Tu comprobante de Bs {$receipt->amount} fue rechazado{$reason}",
                 ['type' => 'expense'],
                 $condoId
             );
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+        }
 
         return response()->json([
             'message' => 'Comprobante rechazado',

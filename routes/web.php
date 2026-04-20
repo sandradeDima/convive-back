@@ -26,8 +26,12 @@ Route::middleware(['auth', 'verified', 'platform.admin'])->group(function () {
     Route::post('check-admin-status', [AdminStatusController::class, 'checkStatus'])->name('admin.check-status');
 
     // Rutas de Administradores de Condominio (Pivote)
-    Route::post('condominiums/{condominium}/admins', [CondominiumController::class, 'assign'])->name('condominiums.admins.store');
-    Route::delete('condominiums/{condominium}/admins/{user}', [CondominiumController::class, 'removeAdmin'])->name('condominiums.admins.destroy');
+    Route::post('condominiums/{condominium}/admins-assign', [CondominiumController::class, 'assign'])->name('condominiums.admins.assign');
+    Route::delete('condominiums/{condominium}/admins-remove/{user}', [CondominiumController::class, 'removeAdmin'])->name('condominiums.admins.remove');
+
+    Route::post('condominiums/{condominium}/admins', [CondominiumAdminController::class, 'store'])->name('condominiums.admins.store');
+    Route::delete('condominiums/{condominium}/admins/{user}', [CondominiumAdminController::class, 'destroy'])->name('condominiums.admins.destroy');
+
 
     // Categorías de Proveedores de Servicios
     Route::resource('service-provider-categories', App\Http\Controllers\ServiceProviderCategoryController::class)->except(['show', 'create', 'edit']);
