@@ -31,7 +31,7 @@ class ChargeController extends Controller
 
         return response()->json(['data' => $charges]);
     }
-   
+
     public function store(Request $request)
     {
         $request->validate([
@@ -249,7 +249,8 @@ class ChargeController extends Controller
             $shouldGenerate = $today->day >= $charge->day_of_month;
         }
 
-        if (!$shouldGenerate) return 0;
+        if (!$shouldGenerate)
+            return 0;
 
         $units = Unit::where('condominium_id', $charge->condominium_id)->get();
         $overrides = UnitChargeOverride::where('charge_id', $charge->id)
@@ -258,9 +259,18 @@ class ChargeController extends Controller
             ->keyBy('unit_id');
 
         $months = [
-            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
-            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
-            9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+            1 => 'Enero',
+            2 => 'Febrero',
+            3 => 'Marzo',
+            4 => 'Abril',
+            5 => 'Mayo',
+            6 => 'Junio',
+            7 => 'Julio',
+            8 => 'Agosto',
+            9 => 'Septiembre',
+            10 => 'Octubre',
+            11 => 'Noviembre',
+            12 => 'Diciembre',
         ];
 
         $dueDate = $today->copy()->endOfMonth();
@@ -272,7 +282,8 @@ class ChargeController extends Controller
                 ->where('period', $currentPeriod)
                 ->exists();
 
-            if ($exists) continue;
+            if ($exists)
+                continue;
 
             $override = $overrides->get($unit->id);
             $amount = $override ? $override->amount : $charge->amount;
@@ -299,31 +310,49 @@ class ChargeController extends Controller
         return $generated;
     }
 
-     public function charge_list_devolution_user($id)
+    public function charge_list_devolution_user($id)
     {
- 
-            $paymentReceiptIds = UnitExpense::where('charge_id', $id)
-                ->where('status', 'pagado')
-                ->whereNotNull('payment_receipt_id')
-                ->distinct()
-                ->pluck('payment_receipt_id');
 
-            $receipts = PaymentReceipt::with('user:id,name')
-                ->whereIn('id', $paymentReceiptIds)
-                ->get()
-                ->map(fn($r) => [
-                    'id' => $r->id,
-                    'concept' => $r->concept,
-                    'amount' => $r->amount,
-                    'status' => $r->status,
-                    'user_id' => $r->user_id,
-                    'user_name' => $r->user?->name,
-                    ]);
-  
-      
-     
-    
-        return response()->json(['data' => $receipts]);
+        $paymentReceipt_pagado_Ids = UnitExpense::where('charge_id', $id)
+            ->where('status', 'pagado')
+            ->whereNotNull('payment_receipt_id')
+            ->distinct()
+            ->pluck('payment_receipt_id');
+
+        $paymentReceipt_en_revision_Ids = UnitExpense::where('charge_id', $id)
+            ->where('status', 'en_revision')
+            ->whereNotNull('payment_receipt_id')
+            ->distinct()
+            ->pluck('payment_receipt_id');
+
+        $receipts_pagados = PaymentReceipt::with('user:id,name')
+            ->whereIn('id', $paymentReceipt_pagado_Ids)
+            ->get()
+            ->map(fn($r) => [
+                'id' => $r->id,
+                'concept' => $r->concept,
+                'amount' => $r->amount,
+                'status' => $r->status,
+                'user_id' => $r->user_id,
+                'user_name' => $r->user?->name,
+            ]);
+
+        $receipts_revision = PaymentReceipt::with('user:id,name')
+            ->whereIn('id', $paymentReceipt_en_revision_Ids)
+            ->get()
+            ->map(fn($r) => [
+                'id' => $r->id,
+                'concept' => $r->concept,
+                'amount' => $r->amount,
+                'status' => $r->status,
+                'user_id' => $r->user_id,
+                'user_name' => $r->user?->name,
+            ]);
+
+
+
+
+        return response()->json(['data' => $receipts_pagados, 'revision' => $receipts_revision]);
     }
 
 }

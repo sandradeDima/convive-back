@@ -48,12 +48,12 @@ class PorterAccessController extends Controller
         }
 
         $validated = $request->validate([
-            'visitor_name'  => ['required', 'string', 'max:255'],
-            'visitor_dni'   => ['nullable', 'string', 'max:50'],
-            'unit_name'     => ['required', 'string', 'max:50'],
-            'type'          => ['required', 'in:visita,delivery,tecnico,otro'],
-            'plate'         => ['nullable', 'string', 'max:20'],
-            'notes'         => ['nullable', 'string', 'max:500'],
+            'visitor_name' => ['required', 'string', 'max:255'],
+            'visitor_dni' => ['nullable', 'string', 'max:50'],
+            'unit_name' => ['required', 'string', 'max:50'],
+            'type' => ['required', 'in:visita,delivery,tecnico,otro'],
+            'plate' => ['nullable', 'string', 'max:20'],
+            'notes' => ['nullable', 'string', 'max:500'],
             'invitation_id' => ['nullable', 'integer', 'exists:visitor_invitations,id'],
         ]);
 
@@ -64,16 +64,16 @@ class PorterAccessController extends Controller
 
         $log = AccessLog::create([
             'condominium_id' => $condoId,
-            'unit_id'        => $unit?->id,
-            'unit_name'      => $validated['unit_name'],
-            'visitor_name'   => $validated['visitor_name'],
-            'visitor_dni'    => $validated['visitor_dni'] ?? null,
-            'type'           => $validated['type'],
-            'plate'          => $validated['plate'] ?? null,
-            'notes'          => $validated['notes'] ?? null,
-            'status'         => 'activo',
-            'entry_at'       => now(),
-            'registered_by'  => $request->user()->id,
+            'unit_id' => $unit?->id,
+            'unit_name' => $validated['unit_name'],
+            'visitor_name' => $validated['visitor_name'],
+            'visitor_dni' => $validated['visitor_dni'] ?? null,
+            'type' => $validated['type'],
+            'plate' => $validated['plate'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'status' => 'activo',
+            'entry_at' => now(),
+            'registered_by' => $request->user()->id,
         ]);
 
         // If this entry came from a QR invitation, create the traceability log
@@ -82,11 +82,11 @@ class PorterAccessController extends Controller
             if ($invitation) {
                 VisitorInvitationLog::create([
                     'visitor_invitation_id' => $invitation->id,
-                    'entry_time'            => now(),
-                    'guard_name'            => $request->user()->name,
-                    'entrant_name'          => $validated['visitor_name'],
-                    'entrant_document'      => $validated['visitor_dni'] ?? null,
-                    'vehicle_plate'         => $validated['plate'] ?? null,
+                    'entry_time' => now(),
+                    'guard_name' => $request->user()->name,
+                    'entrant_name' => $validated['visitor_name'],
+                    'entrant_document' => $validated['visitor_dni'] ?? null,
+                    'vehicle_plate' => $validated['plate'] ?? null,
                 ]);
                 $invitation->increment('use_count');
 
@@ -109,7 +109,7 @@ class PorterAccessController extends Controller
 
         return response()->json([
             'message' => 'Ingreso registrado correctamente',
-            'data'    => $this->formatLog($log),
+            'data' => $this->formatLog($log),
         ], 201);
     }
 
@@ -131,14 +131,14 @@ class PorterAccessController extends Controller
         }
 
         $log->update([
-            'status'             => 'salida',
-            'exit_at'            => now(),
+            'status' => 'salida',
+            'exit_at' => now(),
             'exit_registered_by' => $request->user()->id,
         ]);
 
         return response()->json([
             'message' => 'Salida registrada correctamente',
-            'data'    => $this->formatLog($log->fresh()),
+            'data' => $this->formatLog($log->fresh()),
         ]);
     }
 
@@ -165,8 +165,8 @@ class PorterAccessController extends Controller
 
         return response()->json([
             'data' => [
-                'active'       => $active,
-                'today_total'  => $todayTotal,
+                'active' => $active,
+                'today_total' => $todayTotal,
                 'today_exited' => $todayExited,
             ],
         ]);
@@ -193,7 +193,7 @@ class PorterAccessController extends Controller
 
         if (!$invitation) {
             return response()->json([
-                'valid'   => false,
+                'valid' => false,
                 'message' => 'Código QR no encontrado en este condominio',
             ], 404);
         }
@@ -203,21 +203,21 @@ class PorterAccessController extends Controller
 
         if ($status === 'revoked') {
             return response()->json([
-                'valid'   => false,
+                'valid' => false,
                 'message' => 'Esta invitación ha sido revocada',
             ], 422);
         }
 
         if ($status === 'expired') {
             return response()->json([
-                'valid'   => false,
+                'valid' => false,
                 'message' => 'Esta invitación ha expirado',
             ], 422);
         }
 
         if ($status === 'used') {
             return response()->json([
-                'valid'   => false,
+                'valid' => false,
                 'message' => 'Esta invitación ya alcanzó su límite de usos',
             ], 422);
         }
@@ -226,25 +226,25 @@ class PorterAccessController extends Controller
         $today = now()->dayOfWeekIso; // 1 (Mon) to 7 (Sun)
         if (!empty($invitation->allowed_days) && !in_array($today, $invitation->allowed_days)) {
             return response()->json([
-                'valid'   => false,
+                'valid' => false,
                 'message' => 'Esta invitación no es válida para el día de hoy',
             ], 422);
         }
 
         return response()->json([
             'valid' => true,
-            'data'  => [
-                'invitation_id'    => $invitation->id,
-                'invitation_type'  => $invitation->type,
-                'visitor_name'     => $invitation->type === 'open' ? null : ($invitation->visitor_name ?? 'Invitado'),
-                'visitor_dni'      => $invitation->document_number,
-                'unit_name'        => $invitation->unit?->name ?? '',
-                'type'             => 'visita',
-                'plate'            => $invitation->vehicle_plate,
-                'vehicle_model'    => $invitation->vehicle_model,
-                'invited_by'       => $invitation->user?->name ?? '',
-                'expiry_date'      => $invitation->expiry_date?->format('d/m/Y'),
-                'uses_remaining'   => $invitation->limit_count
+            'data' => [
+                'invitation_id' => $invitation->id,
+                'invitation_type' => $invitation->type,
+                'visitor_name' => $invitation->type === 'open' ? null : ($invitation->visitor_name ?? 'Invitado'),
+                'visitor_dni' => $invitation->document_number,
+                'unit_name' => $invitation->unit?->name ?? '',
+                'type' => 'visita',
+                'plate' => $invitation->vehicle_plate,
+                'vehicle_model' => $invitation->vehicle_model,
+                'invited_by' => $invitation->user?->name ?? '',
+                'expiry_date' => $invitation->expiry_date?->format('d/m/Y'),
+                'uses_remaining' => $invitation->limit_count
                     ? ($invitation->limit_count - $invitation->use_count)
                     : null,
             ],
@@ -256,17 +256,17 @@ class PorterAccessController extends Controller
     private function formatLog(AccessLog $log): array
     {
         return [
-            'id'            => $log->id,
-            'visitor_name'  => $log->visitor_name,
-            'visitor_dni'   => $log->visitor_dni,
-            'unit_name'     => $log->unit?->name ?? $log->unit_name,
-            'type'          => $log->type,
-            'plate'         => $log->plate,
-            'notes'         => $log->notes,
-            'status'        => $log->status,
-            'entry_at'      => $log->entry_at?->toIso8601String(),
-            'exit_at'       => $log->exit_at?->toIso8601String(),
-            'created_at'    => $log->created_at?->toIso8601String(),
+            'id' => $log->id,
+            'visitor_name' => $log->visitor_name,
+            'visitor_dni' => $log->visitor_dni,
+            'unit_name' => $log->unit?->name ?? $log->unit_name,
+            'type' => $log->type,
+            'plate' => $log->plate,
+            'notes' => $log->notes,
+            'status' => $log->status,
+            'entry_at' => $log->entry_at?->toIso8601String(),
+            'exit_at' => $log->exit_at?->toIso8601String(),
+            'created_at' => $log->created_at?->toIso8601String(),
         ];
     }
 }
