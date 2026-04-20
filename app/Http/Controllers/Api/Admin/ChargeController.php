@@ -325,7 +325,7 @@ class ChargeController extends Controller
             ->distinct()
             ->pluck('payment_receipt_id');
 
-        $receipts_pagados = PaymentReceipt::with('user:id,name')
+        $receipts_pagados = PaymentReceipt::with('user:id,name,email')
             ->whereIn('id', $paymentReceipt_pagado_Ids)
             ->get()
             ->map(fn($r) => [
@@ -335,9 +335,10 @@ class ChargeController extends Controller
                 'status' => $r->status,
                 'user_id' => $r->user_id,
                 'user_name' => $r->user?->name,
+                'user_email' => $r->user?->email,
             ]);
 
-        $receipts_revision = PaymentReceipt::with('user:id,name')
+        $receipts_revision = PaymentReceipt::with('user:id,name,email')
             ->whereIn('id', $paymentReceipt_en_revision_Ids)
             ->get()
             ->map(fn($r) => [
@@ -347,6 +348,7 @@ class ChargeController extends Controller
                 'status' => $r->status,
                 'user_id' => $r->user_id,
                 'user_name' => $r->user?->name,
+                'user_email' => $r->user?->email,
             ]);
 
 
