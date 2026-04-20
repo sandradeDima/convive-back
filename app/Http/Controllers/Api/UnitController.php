@@ -143,6 +143,7 @@ class UnitController
                 'occupant_type' => $profile->occupant_type,
                 'role' => $profile->role,
                 'status' => $profile->status,
+                'user_id' => $profile->user_id,
             ];
         });
         unset($unit->profiles);
@@ -463,7 +464,7 @@ class UnitController
         $unit = Unit::with('condominium')->find($unitId);
 
         if (!$unit) {
-            return response()->json(['message' => 'La unidad no existe'], 201);
+            return response()->json(['message' => 'La unidad no existe'], 404);
         }
 
         // 2. Verificar que el usuario autenticado tiene permisos sobre este condominio
@@ -480,7 +481,7 @@ class UnitController
         if (!$profile) {
             return response()->json([
                 'message' => 'El residente no existe en esta unidad'
-            ], 200);
+            ], 404);
         }
 
         return DB::transaction(function () use ($profile, $userId) {
