@@ -46,6 +46,7 @@ Route::middleware('auth:api')->group(function () {
 
     // Unit sub-resources
     Route::post('/units/{unit}/residents', [App\Http\Controllers\Api\UnitController::class, 'addResident']);
+    Route::delete('/units/{unit}/residents/{resident}', [App\Http\Controllers\Api\UnitController::class, 'removeResident']);
     Route::put('/units/{unit}/residents/{resident}', [App\Http\Controllers\Api\UnitController::class, 'updateResident']);
     Route::post('/units/{unit}/residents/{resident}/set-primary', [App\Http\Controllers\Api\UnitController::class, 'setPrimaryResident']);
     Route::post('/units/{unit}/pets', [App\Http\Controllers\Api\UnitController::class, 'addPet']);
@@ -106,7 +107,7 @@ Route::middleware('auth:api')->group(function () {
         Route::put('charges/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'update']);
         Route::put('charges/{id}/toggle', [App\Http\Controllers\Api\Admin\ChargeController::class, 'toggle']);
         Route::delete('charges/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'destroy']);
-        Route::get('charge_list_devolution_user/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'charge_list_devolution_user']);  
+        Route::get('charge_list_devolution_user/{id}', [App\Http\Controllers\Api\Admin\ChargeController::class, 'charge_list_devolution_user']);
 
 
 

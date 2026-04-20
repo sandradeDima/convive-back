@@ -457,6 +457,41 @@ class UnitController
         });
     }
 
+    public function removeResident(Request $request, $unitId, $userId)
+    {
+        // 1. Buscar la unidad y cargar el condominio para validar acceso
+        $unit = Unit::with('condominium')->find($unitId);
+
+        if (!$unit) {
+            return response()->json(['message' => 'La unidad no existe'], 404);
+        }
+
+        // 2. Verificar que el usuario autenticado tiene permisos sobre este condominio
+        $authUser = $request->user();
+        if (!$authUser->hasAccessTo($unit->condominium)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $profile = Profile::where('unit_id', $unitId)
+            ->where('user_id', $userId)
+            ->where('role', ProfileRole::RESIDENT)
+            ->first();
+
+        if (!$profile) {
+            return response()->json([
+                'message' => 'El residente no existe en esta unidad'
+            ], 404);
+        }
+
+        return DB::transaction(function () use ($profile, $userId) {
+            $profile->delete();
+
+            return response()->json([
+                'message' => 'El residente fue eliminado exitosamente de esta unidad'
+            ], 200);
+        });
+    }
+
     /**
      * Set a resident as the primary resident for a unit.
      * - Revokes access from the previous primary resident.
