@@ -51,7 +51,8 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/units/{unit}/residents/{resident}/set-primary', [App\Http\Controllers\Api\UnitController::class, 'setPrimaryResident']);
     Route::post('/units/{unit}/pets', [App\Http\Controllers\Api\UnitController::class, 'addPet']);
     Route::post('/units/{unit}/vehicles', [App\Http\Controllers\Api\UnitController::class, 'addVehicle']);
-
+    Route::delete('/units/{unit}/pets/{pet_id}', [App\Http\Controllers\Api\UnitController::class, 'remove_pet']);
+    Route::delete('/units/{unit}/vehicles/{vehicleId}', [App\Http\Controllers\Api\UnitController::class, 'remove_vehicle']);
 
 
 

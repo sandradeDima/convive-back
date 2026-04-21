@@ -492,6 +492,74 @@ class UnitController
             ], 200);
         });
     }
+    public function remove_pet(Request $request, $unitId, $petId)
+    {
+        // 1. Buscar la unidad y cargar el condominio para validar acceso
+        $unit = Unit::with('condominium')->find($unitId);
+
+        if (!$unit) {
+            return response()->json(['message' => 'La unidad no existe'], 404);
+        }
+
+        // 2. Verificar que el usuario autenticado tiene permisos sobre este condominio
+        $authUser = $request->user();
+        if (!$authUser->hasAccessTo($unit->condominium)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $pet = Pet::where('unit_id', $unitId)
+            ->where('id', $petId)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$pet) {
+            return response()->json([
+                'message' => 'La mascota no existe en esta unidad'
+            ], 404);
+        }
+
+        return DB::transaction(function () use ($pet) {
+            $pet->delete();
+
+            return response()->json([
+                'message' => 'La mascota fue eliminada exitosamente de esta unidad'
+            ], 200);
+        });
+    }
+    public function remove_vehicle(Request $request, $unitId, $vehicleId)
+    {
+        // 1. Buscar la unidad y cargar el condominio para validar acceso
+        $unit = Unit::with('condominium')->find($unitId);
+
+        if (!$unit) {
+            return response()->json(['message' => 'La unidad no existe'], 404);
+        }
+
+        // 2. Verificar que el usuario autenticado tiene permisos sobre este condominio
+        $authUser = $request->user();
+        if (!$authUser->hasAccessTo($unit->condominium)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $vehicle = Vehicle::where('unit_id', $unitId)
+            ->where('id', $vehicleId)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if (!$vehicle) {
+            return response()->json([
+                'message' => 'El vehículo no existe en esta unidad'
+            ], 404);
+        }
+
+        return DB::transaction(function () use ($vehicle) {
+            $vehicle->delete();
+
+            return response()->json([
+                'message' => 'El vehículo fue eliminado exitosamente de esta unidad'
+            ], 200);
+        });
+    }
 
     /**
      * Set a resident as the primary resident for a unit.
