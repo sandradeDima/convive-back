@@ -19,6 +19,7 @@ Route::get('/status', function () {
 });
 
 Route::post('/login', [App\Http\Controllers\Api\AuthController::class, 'login']);
+Route::post('/forgot-password', [App\Http\Controllers\Api\AuthController::class, 'forgotPassword']);
 Route::post('/auth/activate', [App\Http\Controllers\Api\Auth\ActivationController::class, 'activate']);
 Route::post('/activate-account', [App\Http\Controllers\Api\AuthController::class, 'activateAccount']);
 

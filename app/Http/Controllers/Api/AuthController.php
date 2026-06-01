@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use App\Models\Condominium;
 
 class AuthController extends Controller
@@ -183,6 +184,51 @@ class AuthController extends Controller
                 'trace' => $e->getTraceAsString(),
             ]);
             return response()->json(['message' => 'Server Error'], 500);
+        }
+    }
+
+    /**
+     * Send a password reset link for mobile clients.
+     */
+    public function forgotPassword(Request $request)
+    {
+        try {
+            Log::info('Password reset requested', ['email' => $request->email, 'ip' => $request->ip()]);
+
+            $request->validate([
+                'email' => 'required|email',
+            ]);
+
+            $status = Password::sendResetLink($request->only('email'));
+
+            if ($status === Password::RESET_LINK_SENT) {
+                Log::info('Password reset link sent', ['email' => $request->email, 'ip' => $request->ip()]);
+
+                return response()->json([
+                    'message' => __($status),
+                ]);
+            }
+
+            Log::warning('Password reset failed', [
+                'email' => $request->email,
+                'ip' => $request->ip(),
+                'status' => $status,
+            ]);
+
+            return response()->json([
+                'message' => __($status),
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Password reset request error', [
+                'email' => $request->email,
+                'ip' => $request->ip(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'message' => 'Server Error',
+            ], 500);
         }
     }
 
