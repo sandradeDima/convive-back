@@ -24,6 +24,7 @@ class ChargeController extends Controller
         }
 
         $charges = Charge::where('condominium_id', $condoId)
+            ->where('is_active', true)
             ->withCount('overrides')
             ->orderBy('is_active', 'desc')
             ->orderBy('created_at', 'desc')
