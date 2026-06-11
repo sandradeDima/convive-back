@@ -105,11 +105,12 @@ class ChargeController extends Controller
         $condoId = $this->getCondominiumId($request);
         $charge = Charge::where('id', $id)->where('condominium_id', $condoId)->firstOrFail();
 
-        $charge->update(['is_active' => !$charge->is_active]);
+        $updated = $charge->update(['is_active' => !$charge->is_active]);
 
         return response()->json([
             'message' => $charge->is_active ? 'Cobro activado' : 'Cobro desactivado',
             'data' => $charge,
+            'actualizado' => $updated
         ]);
     }
 
