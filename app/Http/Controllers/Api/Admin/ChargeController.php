@@ -118,9 +118,9 @@ class ChargeController extends Controller
         $condoId = $this->getCondominiumId($request);
         $charge = Charge::where('id', $id)->where('condominium_id', $condoId)->firstOrFail();
 
-        $charge->delete();
+        $deleted = $charge->delete();
 
-        return response()->json(['message' => 'Cobro eliminado correctamente']);
+        return response()->json(['message' => 'Cobro eliminado correctamente..', 'success' => $deleted]);
     }
 
     // ── Unit Charge Overrides ──────────────────────────────────────
