@@ -34,8 +34,23 @@ class NoticeController extends Controller
 
         $notices = $query->paginate(20);
 
+
+        $items = collect($notices->items())->map(function ($notice) {
+            $notice->created_at_bo = $notice->created_at
+                ->timezone('America/La_Paz')
+                ->format('Y-m-d H:i:s');
+
+            $notice->updated_at_bo = $notice->updated_at
+                ->timezone('America/La_Paz')
+                ->format('Y-m-d H:i:s');
+
+            return $notice;
+        });
+
+
         return response()->json([
-            'data' => $notices->items(),
+            //'data' => $notices->items(),
+            'data' => $items,
             'meta' => [
                 'current_page' => $notices->currentPage(),
                 'last_page' => $notices->lastPage(),
@@ -119,7 +134,8 @@ class NoticeController extends Controller
                     ['type' => 'notice']
                 );
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+        }
 
         return response()->json([
             'message' => 'Aviso creado correctamente',
