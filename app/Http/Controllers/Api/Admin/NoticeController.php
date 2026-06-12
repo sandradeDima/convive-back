@@ -37,15 +37,17 @@ class NoticeController extends Controller
 
         $items = collect($notices->items())->map(function ($notice) {
 
-            $notice->created_at = $notice->created_at
+            $data = $notice->toArray();
+
+            $data['created_at'] = $notice->created_at
                 ->timezone('America/La_Paz')
                 ->format('Y-m-d H:i:s');
 
-            $notice->updated_at = $notice->updated_at
+            $data['updated_at'] = $notice->updated_at
                 ->timezone('America/La_Paz')
                 ->format('Y-m-d H:i:s');
 
-            return $notice;
+            return $data;
         });
         /*
         $items = collect($notices->items())->map(function ($notice) {
