@@ -36,6 +36,19 @@ class NoticeController extends Controller
 
 
         $items = collect($notices->items())->map(function ($notice) {
+
+            $notice->created_at = $notice->created_at
+                ->timezone('America/La_Paz')
+                ->format('Y-m-d H:i:s');
+
+            $notice->updated_at = $notice->updated_at
+                ->timezone('America/La_Paz')
+                ->format('Y-m-d H:i:s');
+
+            return $notice;
+        });
+        /*
+        $items = collect($notices->items())->map(function ($notice) {
             $notice->created_at_bo = $notice->created_at
                 ->timezone('America/La_Paz')
                 ->format('Y-m-d H:i:s');
@@ -45,7 +58,7 @@ class NoticeController extends Controller
                 ->format('Y-m-d H:i:s');
 
             return $notice;
-        });
+        });  */
 
 
         return response()->json([
