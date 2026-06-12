@@ -292,87 +292,102 @@ class UnitController
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        return DB::transaction(function () use ($validated, $unit) {
-            // Find or create user
-            $user = User::where('email', $validated['email'])->first();
-            $isNewUser = false;
 
-            // Check for role conflict: admin/manager/guard cannot be resident
-            if ($user) {
-                $isAdminOrManager = $user->is_manager || Profile::where('user_id', $user->id)
-                    ->where('role', ProfileRole::ADMIN)
-                    ->exists();
 
-                if ($isAdminOrManager) {
+
+        try {
+            return DB::transaction(function () use ($validated, $unit) {
+                // Find or create user
+                $user = User::where('email', $validated['email'])->first();
+                $isNewUser = false;
+
+                // Check for role conflict: admin/manager/guard cannot be resident
+                if ($user) {
+                    $isAdminOrManager = $user->is_manager || Profile::where('user_id', $user->id)
+                        ->where('role', ProfileRole::ADMIN)
+                        ->exists();
+
+                    if ($isAdminOrManager) {
+                        return response()->json([
+                            'message' => 'Este correo ya tiene una cuenta como administrador/gestor en la plataforma. No se puede registrar como residente.',
+                        ], 422);
+                    }
+
+                    $isGuard = Profile::where('user_id', $user->id)
+                        ->where('role', ProfileRole::GUARD)
+                        ->exists();
+
+                    if ($isGuard) {
+                        return response()->json([
+                            'message' => 'Este correo ya tiene una cuenta como portero en la plataforma. No se puede registrar como residente.',
+                        ], 422);
+                    }
+                }
+
+                if (!$user) {
+                    $isNewUser = true;
+                    $tempPassword = Str::random(12);
+                    $user = User::create([
+                        'name' => $validated['name'],
+                        'email' => $validated['email'],
+                        'password' => Hash::make($tempPassword),
+                        'must_change_password' => true,
+                        'is_manager' => false,
+                    ]);
+                }
+
+                // Check if user is already assigned to this unit
+                $existingProfile = Profile::where('user_id', $user->id)
+                    ->where('unit_id', $unit->id)
+                    ->first();
+
+                if ($existingProfile) {
                     return response()->json([
-                        'message' => 'Este correo ya tiene una cuenta como administrador/gestor en la plataforma. No se puede registrar como residente.',
+                        'message' => 'User is already assigned to this unit'
                     ], 422);
                 }
 
-                $isGuard = Profile::where('user_id', $user->id)
-                    ->where('role', ProfileRole::GUARD)
-                    ->exists();
-
-                if ($isGuard) {
-                    return response()->json([
-                        'message' => 'Este correo ya tiene una cuenta como portero en la plataforma. No se puede registrar como residente.',
-                    ], 422);
-                }
-            }
-
-            if (!$user) {
-                $isNewUser = true;
-                $tempPassword = Str::random(12);
-                $user = User::create([
-                    'name' => $validated['name'],
-                    'email' => $validated['email'],
-                    'password' => Hash::make($tempPassword),
-                    'must_change_password' => true,
-                    'is_manager' => false,
+                // Create profile linking user to unit
+                $profile = Profile::create([
+                    'user_id' => $user->id,
+                    'condominium_id' => $unit->condominium_id,
+                    'unit_id' => $unit->id,
+                    'role' => ProfileRole::RESIDENT,
+                    'status' => ProfileStatus::ACTIVE,
+                    'occupant_type' => $validated['occupant_type'],
+                    'phone' => $validated['phone'] ?? null,
                 ]);
-            }
 
-            // Check if user is already assigned to this unit
-            $existingProfile = Profile::where('user_id', $user->id)
-                ->where('unit_id', $unit->id)
-                ->first();
+                // Send invitation email if new user
+                if ($isNewUser && isset($tempPassword)) {
+                    Mail::to($user->email)->queue(
+                        new \App\Mail\ResidentInvitationMail($user, $tempPassword, $unit->condominium, $unit)
+                    );
+                }
 
-            if ($existingProfile) {
                 return response()->json([
-                    'message' => 'User is already assigned to this unit'
-                ], 422);
-            }
+                    'message' => 'Resident added successfully',
+                    'resident' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'occupant_type' => $profile->occupant_type,
+                        'is_new_user' => $isNewUser,
+                        'invitation_sent' => $isNewUser,
+                    ]
+                ], 201);
+            });
+        } catch (\Exception $e) {
 
-            // Create profile linking user to unit
-            $profile = Profile::create([
-                'user_id' => $user->id,
-                'condominium_id' => $unit->condominium_id,
-                'unit_id' => $unit->id,
-                'role' => ProfileRole::RESIDENT,
-                'status' => ProfileStatus::ACTIVE,
-                'occupant_type' => $validated['occupant_type'],
-                'phone' => $validated['phone'] ?? null,
-            ]);
 
-            // Send invitation email if new user
-            if ($isNewUser && isset($tempPassword)) {
-                Mail::to($user->email)->queue(
-                    new \App\Mail\ResidentInvitationMail($user, $tempPassword, $unit->condominium, $unit)
-                );
-            }
 
             return response()->json([
-                'message' => 'Resident added successfully',
-                'resident' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'occupant_type' => $profile->occupant_type,
-                    'is_new_user' => $isNewUser,
-                    'invitation_sent' => $isNewUser,
-                ]
-            ], 201);
-        });
+                'message' => 'Ocurrió un error al registrar el residente',
+                'error' => config('app.debug') ? $e->getMessage() : null
+            ], 500);
+        }
+
+
     }
 
     /**
