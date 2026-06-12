@@ -336,6 +336,20 @@ class UnitController
                     ]);
                 }
 
+
+
+
+
+                $existsInSameCondo = Profile::where('user_id', $user->id)
+                    ->where('condominium_id', $unit->condominium_id)
+                    ->exists();
+
+                if ($existsInSameCondo) {
+                    return response()->json([
+                        'message' => 'Este usuario ya pertenece a este condominio.'
+                    ], 422);
+                }
+
                 // Check if user is already assigned to this unit
                 $existingProfile = Profile::where('user_id', $user->id)
                     ->where('unit_id', $unit->id)
