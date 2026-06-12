@@ -383,7 +383,7 @@ class UnitController
 
             return response()->json([
                 'message' => 'Ocurrió un error al registrar el residente',
-                'error' => config('app.debug') ? $e->getMessage() : null
+                'error' => $e->getMessage()
             ], 500);
         }
 
