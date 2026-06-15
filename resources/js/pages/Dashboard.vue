@@ -60,6 +60,21 @@ const props = defineProps<{
                 </div>
             </div>
 
+            <!-- Nota informativa -->
+            <div class="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
+                <span class="text-amber-500 mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </span>
+                <p class="text-sm font-medium text-amber-800">
+                    💡 Para una mejor administración, 
+                    <Link href="/condominiums" class="font-black underline underline-offset-2 hover:text-amber-600 transition-colors">
+                        agregue el administrador al condominio correspondiente.
+                    </Link>
+                </p>
+            </div>
+
             <!-- Grid de KPIs (Command Center) -->
             <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <!-- KPI: Total Condominios -->
