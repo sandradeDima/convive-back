@@ -9,6 +9,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class ResidentComplaintController extends Controller
 {
@@ -92,7 +93,9 @@ class ResidentComplaintController extends Controller
                     $condominium->id
                 );
             }
-        } catch (\Exception $e) {}
+        } catch (\Exception $e) {
+            Log::error('Push notification failed: ' . $e->getMessage());
+        }
 
         return response()->json([
             'message' => 'Reclamo enviado exitosamente',

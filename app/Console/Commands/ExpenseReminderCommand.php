@@ -6,6 +6,7 @@ use App\Models\UnitExpense;
 use App\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class ExpenseReminderCommand extends Command
 {
@@ -32,7 +33,9 @@ class ExpenseReminderCommand extends Command
                     ['type' => 'expense'],
                     $expense->condominium_id
                 );
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+                Log::error('Push notification failed: ' . $e->getMessage());
+            }
         }
 
         $this->info("⏰ Sent {$upcoming->count()} upcoming reminders (3 days).");
@@ -52,7 +55,8 @@ class ExpenseReminderCommand extends Command
                     ['type' => 'expense'],
                     $expense->condominium_id
                 );
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         $this->info("🔴 Sent {$overdue->count()} overdue reminders.");
