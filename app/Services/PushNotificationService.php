@@ -276,26 +276,64 @@ class PushNotificationService
      */
 
 
+
+    /*
+   private function getAccessToken(): ?string
+   {
+       return Cache::remember('fcm_oauth_access_token', 3500, function () {
+           try {
+               $credentialsPath = base_path('firebase-credentials.json');
+               if (!file_exists($credentialsPath)) {
+                   Log::error('Firebase credentials file not found: ' . $credentialsPath);
+                   return null;
+               }
+               $credentials = new ServiceAccountCredentials(
+                   'https://www.googleapis.com/auth/firebase.messaging',
+                   json_decode(file_get_contents($credentialsPath), true)
+               );
+               $token = $credentials->fetchAuthToken();
+               return $token['access_token'] ?? null;
+           } catch (\Exception $e) {
+               Log::error('FCM getAccessToken error: ' . $e->getMessage());
+               return null;
+           }
+       });
+   }
+   */
+
     private function getAccessToken(): ?string
     {
-        return Cache::remember('fcm_oauth_access_token', 3500, function () {
-            try {
-                $credentialsPath = base_path('firebase-credentials.json');
-                if (!file_exists($credentialsPath)) {
-                    Log::error('Firebase credentials file not found: ' . $credentialsPath);
-                    return null;
-                }
-                $credentials = new ServiceAccountCredentials(
-                    'https://www.googleapis.com/auth/firebase.messaging',
-                    json_decode(file_get_contents($credentialsPath), true)
-                );
-                $token = $credentials->fetchAuthToken();
-                return $token['access_token'] ?? null;
-            } catch (\Exception $e) {
-                Log::error('FCM getAccessToken error: ' . $e->getMessage());
+        // Intentar desde cache primero
+        $cached = Cache::get('fcm_oauth_access_token');
+        if ($cached)
+            return $cached;
+
+        try {
+            $credentialsPath = base_path('firebase-credentials.json');
+            if (!file_exists($credentialsPath)) {
+                Log::error('Firebase credentials file not found: ' . $credentialsPath);
                 return null;
             }
-        });
+
+            $credentials = new ServiceAccountCredentials(
+                'https://www.googleapis.com/auth/firebase.messaging',
+                json_decode(file_get_contents($credentialsPath), true)
+            );
+
+            $token = $credentials->fetchAuthToken();
+            $accessToken = $token['access_token'] ?? null;
+
+            // ✅ Solo cachear si el token es válido
+            if ($accessToken) {
+                Cache::put('fcm_oauth_access_token', $accessToken, 3500);
+            }
+
+            return $accessToken;
+        } catch (\Exception $e) {
+            Log::error('FCM getAccessToken error: ' . $e->getMessage());
+            return null;
+        }
     }
+
 
 }
