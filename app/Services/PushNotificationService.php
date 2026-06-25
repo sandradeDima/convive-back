@@ -7,7 +7,7 @@ use App\Models\Notification;
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-
+use Illuminate\Support\Facades\Cache;
 class PushNotificationService
 {
     private ?string $accessToken = null;
@@ -19,7 +19,8 @@ class PushNotificationService
     public function sendToUser(int $userId, string $title, string $body, array $data = [], ?int $condominiumId = null): void
     {
         $user = User::find($userId);
-        if (!$user) return;
+        if (!$user)
+            return;
 
         // Always save in-app notification
         Notification::create([
@@ -94,12 +95,14 @@ class PushNotificationService
     {
         try {
             $accessToken = $this->getAccessToken();
-            if (!$accessToken) return;
+            if (!$accessToken)
+                return;
 
             $credentialsPath = base_path('firebase-credentials.json');
             $credentials = json_decode(file_get_contents($credentialsPath), true);
             $projectId = $credentials['project_id'];
 
+            /*
             $response = Http::withToken($accessToken)
                 ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
                     'message' => [
@@ -118,14 +121,66 @@ class PushNotificationService
                         ],
                     ],
                 ]);
+  */
+            /* if ($response->failed()) {
+                 Log::warning('FCM send failed', [
+                     'status' => $response->status(),
+                     'body' => $response->body(),
+                     'token_prefix' => substr($token, 0, 20) . '...',
+                 ]);
+             }
+             */
+            $response = Http::withToken($accessToken)
+                ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
+                    'message' => [
+                        'token' => $token,
+                        'notification' => [
+                            'title' => $title,
+                            'body' => $body,
+                        ],
+                        'data' => array_map('strval', $data),
+                        'android' => [
+                            'priority' => 'high',
+                            'notification' => [
+                                'sound' => 'default',
+                                'channel_id' => 'condolink_notifications',
+                            ],
+                        ],
+                        'apns' => [
+                            'headers' => [
+                                'apns-priority' => '10', // Entrega inmediata
+                            ],
+                            'payload' => [
+                                'aps' => [
+                                    'sound' => 'default',
+                                    'badge' => 1,
+                                    'content-available' => 1, // Permite procesamiento en background
+                                ],
+                            ],
+                        ],
+                    ],
+                ]);
 
             if ($response->failed()) {
-                Log::warning('FCM send failed', [
-                    'status' => $response->status(),
-                    'body' => $response->body(),
-                    'token_prefix' => substr($token, 0, 20) . '...',
-                ]);
+                $responseBody = $response->json();
+                $errorCode = $responseBody['error']['details'][0]['errorCode'] ?? '';
+                $statusCode = $response->status();
+
+                // Si el token es inválido o el dispositivo fue desregistrado, limpiar de la BD
+                if ($statusCode === 404 || $errorCode === 'UNREGISTERED') {
+                    User::where('fcm_token', $token)->update(['fcm_token' => null]);
+                    Log::info('FCM token invalidado y limpiado', [
+                        'token_prefix' => substr($token, 0, 20) . '...',
+                    ]);
+                } else {
+                    Log::warning('FCM send failed', [
+                        'status' => $statusCode,
+                        'body' => $response->body(),
+                        'token_prefix' => substr($token, 0, 20) . '...',
+                    ]);
+                }
             }
+
         } catch (\Exception $e) {
             Log::error('FCM send error: ' . $e->getMessage());
         }
@@ -134,35 +189,60 @@ class PushNotificationService
     /**
      * Get OAuth2 access token for FCM v1 API using service account credentials.
      */
+    /* private function getAccessToken(): ?string
+     {
+         // Return cached token if still valid
+         if ($this->accessToken && $this->tokenExpiresAt && time() < $this->tokenExpiresAt - 60) {
+             return $this->accessToken;
+         }
+
+         try {
+             $credentialsPath = base_path('firebase-credentials.json');
+
+             if (!file_exists($credentialsPath)) {
+                 Log::error('Firebase credentials file not found: ' . $credentialsPath);
+                 return null;
+             }
+
+             $credentials = new ServiceAccountCredentials(
+                 'https://www.googleapis.com/auth/firebase.messaging',
+                 json_decode(file_get_contents($credentialsPath), true)
+             );
+
+             $token = $credentials->fetchAuthToken();
+
+             $this->accessToken = $token['access_token'] ?? null;
+             $this->tokenExpiresAt = time() + ($token['expires_in'] ?? 3600);
+
+             return $this->accessToken;
+         } catch (\Exception $e) {
+             Log::error('FCM getAccessToken error: ' . $e->getMessage());
+             return null;
+         }
+     }
+     */
+
+
     private function getAccessToken(): ?string
     {
-        // Return cached token if still valid
-        if ($this->accessToken && $this->tokenExpiresAt && time() < $this->tokenExpiresAt - 60) {
-            return $this->accessToken;
-        }
-
-        try {
-            $credentialsPath = base_path('firebase-credentials.json');
-
-            if (!file_exists($credentialsPath)) {
-                Log::error('Firebase credentials file not found: ' . $credentialsPath);
+        return Cache::remember('fcm_oauth_access_token', 3500, function () {
+            try {
+                $credentialsPath = base_path('firebase-credentials.json');
+                if (!file_exists($credentialsPath)) {
+                    Log::error('Firebase credentials file not found: ' . $credentialsPath);
+                    return null;
+                }
+                $credentials = new ServiceAccountCredentials(
+                    'https://www.googleapis.com/auth/firebase.messaging',
+                    json_decode(file_get_contents($credentialsPath), true)
+                );
+                $token = $credentials->fetchAuthToken();
+                return $token['access_token'] ?? null;
+            } catch (\Exception $e) {
+                Log::error('FCM getAccessToken error: ' . $e->getMessage());
                 return null;
             }
-
-            $credentials = new ServiceAccountCredentials(
-                'https://www.googleapis.com/auth/firebase.messaging',
-                json_decode(file_get_contents($credentialsPath), true)
-            );
-
-            $token = $credentials->fetchAuthToken();
-
-            $this->accessToken = $token['access_token'] ?? null;
-            $this->tokenExpiresAt = time() + ($token['expires_in'] ?? 3600);
-
-            return $this->accessToken;
-        } catch (\Exception $e) {
-            Log::error('FCM getAccessToken error: ' . $e->getMessage());
-            return null;
-        }
+        });
     }
+
 }
