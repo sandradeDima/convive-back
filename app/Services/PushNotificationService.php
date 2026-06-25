@@ -91,6 +91,9 @@ class PushNotificationService
     /**
      * Send FCM push notification via HTTP v1 API.
      */
+
+    /*
+     // anterior
     private function sendFcm(string $token, string $title, string $body, array $data = []): void
     {
         try {
@@ -102,34 +105,7 @@ class PushNotificationService
             $credentials = json_decode(file_get_contents($credentialsPath), true);
             $projectId = $credentials['project_id'];
 
-            /*
-            $response = Http::withToken($accessToken)
-                ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
-                    'message' => [
-                        'token' => $token,
-                        'notification' => [
-                            'title' => $title,
-                            'body' => $body,
-                        ],
-                        'data' => array_map('strval', $data),
-                        'android' => [
-                            'priority' => 'high',
-                            'notification' => [
-                                'sound' => 'default',
-                                'channel_id' => 'condolink_notifications',
-                            ],
-                        ],
-                    ],
-                ]);
-  */
-            /* if ($response->failed()) {
-                 Log::warning('FCM send failed', [
-                     'status' => $response->status(),
-                     'body' => $response->body(),
-                     'token_prefix' => substr($token, 0, 20) . '...',
-                 ]);
-             }
-             */
+
             $response = Http::withToken($accessToken)
                 ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
                     'message' => [
@@ -185,6 +161,83 @@ class PushNotificationService
             Log::error('FCM send error: ' . $e->getMessage());
         }
     }
+    */
+
+
+    private function sendFcm(string $token, string $title, string $body, array $data = []): void
+    {
+        try {
+            $accessToken = $this->getAccessToken();
+            if (!$accessToken)
+                return;
+
+            $credentialsPath = base_path('firebase-credentials.json');
+            $credentials = json_decode(file_get_contents($credentialsPath), true);
+            $projectId = $credentials['project_id'];
+
+            // 1. Armar el payload base SIEMPRE con el formato HTTP v1
+            $message = [
+                'token' => $token,
+                'notification' => [
+                    'title' => $title,
+                    'body' => $body,
+                ],
+                'android' => [
+                    'priority' => 'high',
+                    'notification' => [
+                        'sound' => 'default',
+                        'channel_id' => 'condolink_notifications',
+                    ],
+                ],
+                'apns' => [
+                    'headers' => [
+                        'apns-priority' => '10',
+                    ],
+                    'payload' => [
+                        'aps' => [
+                            'sound' => 'default',
+                            'badge' => 1,
+                            'content-available' => 1,
+                        ],
+                    ],
+                ],
+            ];
+
+            // 2. CORRECCIÓN: Solo agregar 'data' si realmente hay datos. 
+            // Si se envía, obligamos a que sea un objeto (JSON {}) convirtiéndolo a stdClass
+            if (!empty($data)) {
+                $message['data'] = (object) array_map('strval', $data);
+            }
+
+            $response = Http::withToken($accessToken)
+                ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
+                    'message' => $message,
+                ]);
+
+            if ($response->failed()) {
+                $responseBody = $response->json();
+                $errorCode = $responseBody['error']['details'][0]['errorCode'] ?? $responseBody['error']['status'] ?? '';
+                $statusCode = $response->status();
+
+                // 3. CORRECCIÓN: Agregar INVALID_ARGUMENT a la lista de limpieza
+                if ($statusCode === 404 || in_array($errorCode, ['UNREGISTERED', 'INVALID_ARGUMENT'])) {
+                    User::where('fcm_token', $token)->update(['fcm_token' => null]);
+                    Log::info('FCM token inválido limpiado', [
+                        'token' => substr($token, 0, 10) . '...',
+                        'reason' => $errorCode
+                    ]);
+                } else {
+                    Log::warning('FCM send failed', [
+                        'status' => $statusCode,
+                        'error' => $responseBody,
+                    ]);
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error('FCM send error: ' . $e->getMessage());
+        }
+    }
+
 
     /**
      * Get OAuth2 access token for FCM v1 API using service account credentials.
