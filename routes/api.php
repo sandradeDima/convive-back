@@ -227,3 +227,43 @@ Route::middleware('auth:api')->group(function () {
         Route::post('access/scan', [App\Http\Controllers\Api\Porter\PorterAccessController::class, 'scanQR']);
     });
 });
+
+Route::middleware('auth:api')->get('/test-push/{user_id}', function (
+    int $user_id,
+    App\Services\PushNotificationService $pushService
+) {
+    $user = App\Models\User::find($user_id);
+
+    if (!$user) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Usuario no encontrado',
+        ], 404);
+    }
+
+    if (empty($user->fcm_token)) {
+        return response()->json([
+            'success' => false,
+            'message' => 'El usuario no tiene fcm_token guardado',
+            'user_id' => $user->id,
+        ], 422);
+    }
+
+    $pushService->sendToUser(
+        $user->id,
+        'Prueba backend',
+        'Mensaje enviado desde Laravel',
+        [
+            'type' => 'test_push',
+            'notification_title' => 'Prueba backend',
+            'notification_body' => 'Mensaje enviado desde Laravel',
+        ]
+    );
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Se ejecutó el flujo actual de envío push',
+        'user_id' => $user->id,
+        'has_fcm_token' => true,
+    ]);
+});
