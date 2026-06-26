@@ -220,13 +220,7 @@ class PushNotificationService
                     'message' => $message,
                 ]);
 
-                 return [
-                'success' => $response->successful(),
-                'status' => $response->status(),
-                'firebase_project_id' => $projectId,
-                'firebase_response' => $response->json(),
-                'firebase_raw_response' => $response->body(),
-            ];
+             
 
             if ($response->failed()) {
                 $responseBody = $response->json();
@@ -246,6 +240,14 @@ class PushNotificationService
                         'error' => $responseBody,
                     ]);
                 }
+
+                    return [
+                'success' => $response->successful(),
+                'status' => $response->status(),
+                'firebase_project_id' => $projectId,
+                'firebase_response' => $response->json(),
+                'firebase_raw_response' => $response->body(),
+               ];
             }
         } catch (\Exception $e) {
             Log::error('FCM send error: ' . $e->getMessage());

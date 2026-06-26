@@ -249,7 +249,7 @@ Route::middleware('auth:api')->get('/test-push/{user_id}', function (
         ], 422);
     }
 
-    $pushService->sendToUser(
+   $firebaseResult = $pushService->sendToUser(
         $user->id,
         'Prueba backend',
         'Mensaje enviado desde Laravel',
@@ -265,5 +265,6 @@ Route::middleware('auth:api')->get('/test-push/{user_id}', function (
         'message' => 'Se ejecutó el flujo actual de envío push',
         'user_id' => $user->id,
         'has_fcm_token' => true,
+         'firebase_result' => $firebaseResult,
     ]);
 });
