@@ -145,7 +145,7 @@ const submit = () => {
     });
 };
 
-console.log("update 26-06v5_update");  
+console.log("update 26-06v2_update2");  
 </script>
 
 <template>

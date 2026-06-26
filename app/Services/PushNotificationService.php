@@ -16,11 +16,11 @@ class PushNotificationService
     /**
      * Send push notification to a specific user.
      */
-    public function sendToUser(int $userId, string $title, string $body, array $data = [], ?int $condominiumId = null): void
+    public function sendToUser(int $userId, string $title, string $body, array $data = [], ?int $condominiumId = null): array
     {
         $user = User::find($userId);
         if (!$user)
-            return;
+            return ['success' => false, 'message' => 'User no encontrado'];
 
         // Always save in-app notification
         Notification::create([
@@ -34,8 +34,13 @@ class PushNotificationService
 
         // Send FCM push only if token exists
         if ($user->fcm_token) {
-            $this->sendFcm($user->fcm_token, $title, $body, $data);
+           return  $this->sendFcm($user->fcm_token, $title, $body, $data);
         }
+
+         return [
+        'success' => false,
+        'message' => 'User has no FCM token',
+    ];
     }
 
     /**
@@ -58,8 +63,9 @@ class PushNotificationService
             ]);
 
             if ($user->fcm_token) {
-                $this->sendFcm($user->fcm_token, $title, $body, $data);
+                  $this->sendFcm($user->fcm_token, $title, $body, $data);
             }
+            
         }
     }
 
@@ -164,12 +170,12 @@ class PushNotificationService
     */
 
 
-    private function sendFcm(string $token, string $title, string $body, array $data = []): void
+    private function sendFcm(string $token, string $title, string $body, array $data = []): array
     {
         try {
             $accessToken = $this->getAccessToken();
             if (!$accessToken)
-                return;
+                return [];
 
             $credentialsPath = base_path('firebase-credentials.json');
             $credentials = json_decode(file_get_contents($credentialsPath), true);
@@ -213,6 +219,14 @@ class PushNotificationService
                 ->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", [
                     'message' => $message,
                 ]);
+
+                 return [
+                'success' => $response->successful(),
+                'status' => $response->status(),
+                'firebase_project_id' => $projectId,
+                'firebase_response' => $response->json(),
+                'firebase_raw_response' => $response->body(),
+            ];
 
             if ($response->failed()) {
                 $responseBody = $response->json();
