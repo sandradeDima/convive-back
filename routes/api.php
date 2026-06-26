@@ -268,3 +268,50 @@ Route::middleware('auth:api')->get('/test-push/{user_id}', function (
          'firebase_result' => $firebaseResult,
     ]);
 });
+
+
+Route::middleware('auth:api')->get('/firebase-diagnostics', function () {
+    $credentialsPath = base_path('firebase-credentials.json');
+
+    if (!file_exists($credentialsPath)) {
+        return response()->json([
+            'success' => false,
+            'credentials_file_exists' => false,
+            'credentials_path' => $credentialsPath,
+            'message' => 'No se encontró firebase-credentials.json',
+        ]);
+    }
+
+    if (!is_readable($credentialsPath)) {
+        return response()->json([
+            'success' => false,
+            'credentials_file_exists' => true,
+            'credentials_readable' => false,
+            'message' => 'El archivo existe pero Laravel no puede leerlo',
+        ]);
+    }
+
+    $credentials = json_decode(file_get_contents($credentialsPath), true);
+
+    if (!is_array($credentials)) {
+        return response()->json([
+            'success' => false,
+            'credentials_file_exists' => true,
+            'credentials_readable' => true,
+            'json_valid' => false,
+            'message' => 'El archivo existe pero no es un JSON válido',
+        ]);
+    }
+
+    return response()->json([
+        'success' => true,
+        'credentials_file_exists' => true,
+        'credentials_readable' => true,
+        'json_valid' => true,
+        'project_id' => $credentials['project_id'] ?? null,
+        'is_expected_project' => ($credentials['project_id'] ?? null) === 'convive-7e62a',
+        'client_email_present' => !empty($credentials['client_email']),
+        'private_key_present' => !empty($credentials['private_key']),
+        'private_key_id_present' => !empty($credentials['private_key_id']),
+    ]);
+});
