@@ -260,6 +260,8 @@ Route::middleware('auth:api')->group(function () {
     });
 });
 
+
+/*
 Route::middleware('auth:api')->get('/test-push/{user_id}', function (int $user_id, App\Services\PushNotificationService $pushService) {
     $user = App\Models\User::find($user_id);
 
@@ -358,3 +360,5 @@ Route::post('/test-push2', function (\Illuminate\Http\Request $request) {
 
     return response()->json(['result' => $result]);
 });
+
+*/
