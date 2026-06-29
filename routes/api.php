@@ -36,11 +36,43 @@ Route::middleware('auth:api')->group(function () {
     Route::post('notifications/read-all', [App\Http\Controllers\Api\NotificationController::class, 'markAllAsRead']);
 
     // FCM Token
-    Route::post('fcm-token', function (Request $request) {
+    /*  Route::post('fcm-token', function (Request $request) {
+          $request->validate(['fcm_token' => 'required|string']);
+          $request->user()->update(['fcm_token' => $request->fcm_token]);
+          return response()->json(['message' => 'Token registrado']);
+      });
+    */
+    // FCM Token (Sincronización Exclusiva)
+    Route::post('fcm-token', function (Illuminate\Http\Request $request) {
         $request->validate(['fcm_token' => 'required|string']);
-        $request->user()->update(['fcm_token' => $request->fcm_token]);
-        return response()->json(['message' => 'Token registrado']);
+
+        $token = $request->fcm_token;
+        $currentUser = $request->user();
+
+        // 1. Limpiar el token si lo tiene OTRO usuario (Evita el cruce de notificaciones)
+        \App\Models\User::where('fcm_token', $token)
+            ->where('id', '!=', $currentUser->id)
+            ->update(['fcm_token' => null]);
+
+        // 2. Asignar el token exclusivamente al usuario actual
+        $currentUser->update(['fcm_token' => $token]);
+
+        return response()->json(['message' => 'Token registrado y sincronizado exitosamente']);
     });
+
+    // Logout (Limpieza obligatoria)
+    Route::post('logout', function (Illuminate\Http\Request $request) {
+        $user = $request->user();
+
+        // 1. Quitar el token FCM para que el dispositivo deje de recibir notificaciones de este usuario
+        $user->update(['fcm_token' => null]);
+
+        // 2. Revocar el token de acceso de Passport
+        $user->token()->revoke();
+
+        return response()->json(['message' => 'Sesión cerrada correctamente']);
+    });
+
 
     // Units resource routes
     Route::apiResource('units', App\Http\Controllers\Api\UnitController::class);
@@ -228,10 +260,7 @@ Route::middleware('auth:api')->group(function () {
     });
 });
 
-Route::middleware('auth:api')->get('/test-push/{user_id}', function (
-    int $user_id,
-    App\Services\PushNotificationService $pushService
-) {
+Route::middleware('auth:api')->get('/test-push/{user_id}', function (int $user_id, App\Services\PushNotificationService $pushService) {
     $user = App\Models\User::find($user_id);
 
     if (!$user) {
@@ -249,7 +278,7 @@ Route::middleware('auth:api')->get('/test-push/{user_id}', function (
         ], 422);
     }
 
-   $firebaseResult = $pushService->sendToUser(
+    $firebaseResult = $pushService->sendToUser(
         $user->id,
         'Prueba backend',
         'Mensaje enviado desde Laravel',
@@ -265,7 +294,7 @@ Route::middleware('auth:api')->get('/test-push/{user_id}', function (
         'message' => 'Se ejecutó el flujo actual de envío push',
         'user_id' => $user->id,
         'has_fcm_token' => true,
-         'firebase_result' => $firebaseResult,
+        'firebase_result' => $firebaseResult,
     ]);
 });
 
@@ -314,4 +343,18 @@ Route::middleware('auth:api')->get('/firebase-diagnostics', function () {
         'private_key_present' => !empty($credentials['private_key']),
         'private_key_id_present' => !empty($credentials['private_key_id']),
     ]);
+});
+
+Route::post('/test-push2', function (\Illuminate\Http\Request $request) {
+    $token = $request->input('fcm_token'); // El token que copiaste de Flutter
+
+    $service = new \App\Services\PushNotificationService();
+    $result = $service->sendFcm(
+        $token,
+        'Prueba desde Laravel',
+        'Si ves esto, el backend funciona!',
+        ['id' => 1, 'type' => 'test']
+    );
+
+    return response()->json(['result' => $result]);
 });

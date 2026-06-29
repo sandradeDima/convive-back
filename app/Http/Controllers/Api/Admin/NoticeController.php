@@ -111,7 +111,8 @@ class NoticeController extends Controller
             'condominium_id' => $condoId,
             'created_by' => $request->user()->id,
             'title' => $request->title,
-            'body' => $request->body,
+            //'body' => $request->body,   
+            'body' => $request->input('body'),
             'type' => $request->type,
             'target' => $request->target,
         ]);

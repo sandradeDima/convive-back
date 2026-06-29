@@ -34,13 +34,13 @@ class PushNotificationService
 
         // Send FCM push only if token exists
         if ($user->fcm_token) {
-           return  $this->sendFcm($user->fcm_token, $title, $body, $data);
+            return $this->sendFcm($user->fcm_token, $title, $body, $data);
         }
 
-         return [
-        'success' => false,
-        'message' => 'User has no FCM token',
-    ];
+        return [
+            'success' => false,
+            'message' => 'User has no FCM token',
+        ];
     }
 
     /**
@@ -49,8 +49,11 @@ class PushNotificationService
     public function sendToCondominium(int $condominiumId, string $title, string $body, array $data = []): void
     {
         $users = User::whereHas('profiles', function ($q) use ($condominiumId) {
-            $q->where('condominium_id', $condominiumId);
-        })->get();
+            $q->where('condominium_id', $condominiumId)
+            ;
+        })
+            ->where('id', '!=', auth()->id())
+            ->get();
 
         foreach ($users as $user) {
             Notification::create([
@@ -63,9 +66,9 @@ class PushNotificationService
             ]);
 
             if ($user->fcm_token) {
-                  $this->sendFcm($user->fcm_token, $title, $body, $data);
+                $this->sendFcm($user->fcm_token, $title, $body, $data);
             }
-            
+
         }
     }
 
@@ -170,7 +173,7 @@ class PushNotificationService
     */
 
 
-    private function sendFcm(string $token, string $title, string $body, array $data = []): array
+    public function sendFcm(string $token, string $title, string $body, array $data = []): array
     {
         try {
             $accessToken = $this->getAccessToken();
@@ -220,7 +223,7 @@ class PushNotificationService
                     'message' => $message,
                 ]);
 
-             
+
 
             if ($response->failed()) {
                 $responseBody = $response->json();
@@ -241,16 +244,26 @@ class PushNotificationService
                     ]);
                 }
 
-                    return [
-                'success' => $response->successful(),
-                'status' => $response->status(),
-                'firebase_project_id' => $projectId,
-                'firebase_response' => $response->json(),
-                'firebase_raw_response' => $response->body(),
-               ];
+                return [
+                    'success' => $response->successful(),
+                    'status' => $response->status(),
+                    'firebase_project_id' => $projectId,
+                    'firebase_response' => $response->json(),
+                    'firebase_raw_response' => $response->body(),
+                ];
             }
+            return [
+                'success' => true,
+                'status' => $response->status(),
+                'firebase_response' => $response->json(),
+            ];
         } catch (\Exception $e) {
             Log::error('FCM send error: ' . $e->getMessage());
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage()
+            ];
         }
     }
 
