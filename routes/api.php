@@ -346,6 +346,7 @@ Route::middleware('auth:api')->get('/firebase-diagnostics', function () {
         'private_key_id_present' => !empty($credentials['private_key_id']),
     ]);
 });
+*/
 
 Route::post('/test-push2', function (\Illuminate\Http\Request $request) {
     $token = $request->input('fcm_token'); // El token que copiaste de Flutter
@@ -360,5 +361,3 @@ Route::post('/test-push2', function (\Illuminate\Http\Request $request) {
 
     return response()->json(['result' => $result]);
 });
-
-*/
